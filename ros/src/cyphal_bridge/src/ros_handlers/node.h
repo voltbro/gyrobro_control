@@ -26,7 +26,7 @@ public:
 
         wheel_handlers = {
             std::make_unique<WheelHandler>(*this, 2, motor_service),
-            std::make_unique<WheelHandler>(*this, 4, motor_service, true)
+            std::make_unique<WheelHandler>(*this, 4, motor_service)
         };
 
         stand_service = std::make_unique<StandServiceProvider>(*this, interface);

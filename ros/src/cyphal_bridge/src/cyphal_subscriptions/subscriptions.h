@@ -118,6 +118,8 @@ class AngleService : public AbstractSubscription<Angle> {
     friend class WheelFeedbackService;
 private:
     std::array<float, 2> angles = {0, 0};
+    // TODO: FIXME: Remove or unify across subscribers
+    std::array<CanardMicrosecond, 2> recv_ts = {0, 0};
 public:
     AngleService(const std::shared_ptr<CyphalInterface> interface) :
         AbstractSubscription<Angle>(interface, ANGLE_PORT)
@@ -126,12 +128,14 @@ public:
         const uavcan_si_unit_angle_Scalar_1_0& angle_msg,
         CanardRxTransfer* transfer
     ) override {
-                switch (transfer->metadata.remote_node_id) {
+        switch (transfer->metadata.remote_node_id) {
             case CID_L:
                 angles[0] = angle_msg.radian;
+                recv_ts[0] = transfer->timestamp_usec;
                 break;
             case CID_R:
                 angles[1] = angle_msg.radian;
+                recv_ts[1] = transfer->timestamp_usec;
                 break;
         }
     }

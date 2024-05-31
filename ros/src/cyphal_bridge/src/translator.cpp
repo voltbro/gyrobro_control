@@ -130,7 +130,7 @@ int main(int argc, char ** argv)
             }
         })
 
-        EACH_N_TICKS(10, last_wheel_feedback, {
+        EACH_N_TICKS(2, last_wheel_feedback, {
             wheel_feedback_service->publish();
         })
 

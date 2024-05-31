@@ -144,6 +144,9 @@ void BatteryService::handler(
 
 void WheelFeedbackService::publish() {
     sensor_msgs::msg::JointState state;
+    // TODO: Choose earliest instead of fixed
+    state.header.stamp.sec = (int32_t)(angle_service->recv_ts[1] / 1000000);
+    state.header.stamp.nanosec = (uint32_t)((angle_service->recv_ts[1] - state.header.stamp.sec*1000000) * 1000);
 
     state.position.resize(2);
     state.velocity.resize(2);

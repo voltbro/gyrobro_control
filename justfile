@@ -7,8 +7,13 @@ compile-types:
 # Установка зависимостей
 install-deps:
     poetry install --no-root
+    rosdep install --from-paths src -y --ignore-src
 
 # Собрать все пакеты драйверов
 build-drivers:
     cd external/drivers
     make build
+
+# ROS билд
+build-ros:
+    colcon build --packages-skip o1heap libcxxcanard

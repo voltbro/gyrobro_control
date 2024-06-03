@@ -1,0 +1,5 @@
+uint32 drive
+
+---
+
+bool has_responded

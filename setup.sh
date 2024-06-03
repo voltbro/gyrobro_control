@@ -43,7 +43,7 @@ fi
 export PATH=${PROJECT_UTILS_ROOT}:$PATH
 export COMMON_DIR=${PROJECT_ROOT}/common
 export EXTERNAL_DIR=${PROJECT_ROOT}/external
-export ROS_DIR=${PROJECT_ROOT}/ros
+export ROS_DIR=${PROJECT_ROOT}/src
 export DSDL_OUTPUT=${COMMON_DIR}
 
 # ROS2 ws

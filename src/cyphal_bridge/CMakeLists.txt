@@ -17,20 +17,14 @@ set(Boost_USE_STATIC_RUNTIME OFF)
 
 find_package(Boost COMPONENTS REQUIRED stacktrace_basic stacktrace_backtrace)
 
-if(DEFINED ENV{<CYPHAL_DIR>})
-    set(CYPHAL_DIR $ENV{CYPHAL_DIR})
-else()
-    get_filename_component(CYPHAL_DIR
-                           "libs/libcyphal"
-                           ABSOLUTE)
-endif()
-message(STATUS "${CMAKE_CURRENT_LIST_DIR} | Using <${CYPHAL_DIR}> as directory of libcyphal")
+get_filename_component(CYPHAL_DIR "include/libcxxcanard" ABSOLUTE)
+message(STATUS "${CMAKE_CURRENT_LIST_DIR} | Using <${CYPHAL_DIR}> as directory of libcxxcanard")
 
-add_subdirectory(${CYPHAL_DIR} ${PROJECT_BINARY_DIR}/build/libcyphal)
+add_subdirectory(${CYPHAL_DIR} ${PROJECT_BINARY_DIR}/build/libcxxcanard)
 
 find_package (Eigen3 3.3 REQUIRED NO_MODULE)
 
-file(GLOB_RECURSE SOURCES "src/*.*" "libs/utils.cpp")
+file(GLOB_RECURSE SOURCES "src/*.*")
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -50,9 +44,10 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 add_executable(translator ${SOURCES})
 target_include_directories(translator PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libcxxcanard>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
   $<INSTALL_INTERFACE:include/cyphal_bridge>
   ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
-  ${CMAKE_CURRENT_SOURCE_DIR}/libs
   ${Eigen_INCLUDE_DIRS}
   ${CYPHAL_DIR}
   ${COMMON_LIBS_DIR}

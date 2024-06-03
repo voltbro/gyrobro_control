@@ -11,11 +11,14 @@ from _base import info
 
 project_root = Path(os.getenv("PROJECT_ROOT"))
 
-std_packages = ["external/public_regulated_data_types/uavcan", "external/public_regulated_data_types/reg"]
+std_packages = [
+    project_root / "external" / "public_regulated_data_types" / "uavcan",
+     project_root / "external" / "public_regulated_data_types" / "reg",
+]
 if env_dsdl_packages := os.getenv("DSDL_PACKAGES"):
     custom_packages = json.loads(env_dsdl_packages)
 else:
-    custom_packages = [project_root / "cyphal-types" / "voltbro"]
+    custom_packages = [project_root / "external" / "cyphal-types" / "voltbro"]
 packages = [*std_packages, *custom_packages]
 
 output = os.getenv("DSDL_OUTPUT")

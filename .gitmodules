@@ -10,3 +10,6 @@
 [submodule "external/drivers/bno055"]
 	path = external/drivers/bno055
 	url = https://github.com/flynneva/bno055.git
+[submodule "external/public_regulated_data_types"]
+	path = external/public_regulated_data_types
+	url = https://github.com/OpenCyphal/public_regulated_data_types.git

@@ -2,6 +2,8 @@
 
 ## Зависимости
 
+`touch ./venv/COLCON_IGNORE`
+
 Для разработки:
 
 - [just](https://github.com/casey/just)

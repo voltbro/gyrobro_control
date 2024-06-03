@@ -1,12 +1,12 @@
-python := "/usr/bin/python3"
-
-# Меню запуска скриптов
-run-script script="":
-    {{python}} -m scripts {{script}}
+python := "/home/pi/control/.venv/bin/python"
 
 # Компиляция dsdl
 compile-types:
-    {{python}} ./scripts/dev/compile.py
+    {{python}} ${PROJECT_ROOT}/_utils/compile.py
+
+# Установка зависимостей
+install-deps:
+    poetry install --no-root
 
 # Собрать все пакеты драйверов
 build-drivers:

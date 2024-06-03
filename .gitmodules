@@ -1,15 +1,12 @@
-[submodule "cyphal-types"]
-	path = cyphal-types
-	url = git@github.com:voltbro/cyphal-types.git
-[submodule "external/libcyphal"]
-	path = external/libcyphal
-	url = git@github.com:VBCores/libcyphal.git
-[submodule "external/public_regulated_data_types"]
-	path = external/public_regulated_data_types
-	url = https://github.com/OpenCyphal/public_regulated_data_types.git
-[submodule "network_tools"]
-	path = network_tools
-	url = git@github.com:VBCores/network_tools.git
-[submodule "external/drivers/src/bno055"]
-	path = external/drivers/src/bno055
+[submodule "common/cyphal-types"]
+	path = external/cyphal-types
+	url = https://github.com/voltbro/cyphal-types.git
+[submodule "external/libcxxcanard"]
+	path = external/libcxxcanard
+	url = https://github.com/VBCores/libcxxcanard.git
+[submodule "external/network_tools"]
+	path = external/network_tools
+	url = https://github.com/VBCores/network_tools.git
+[submodule "external/drivers/bno055"]
+	path = external/drivers/bno055
 	url = https://github.com/flynneva/bno055.git

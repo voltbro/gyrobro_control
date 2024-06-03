@@ -2,4 +2,6 @@
 !libcanard
 !nunavut
 !o1heap
+!reg
+!uavcan
 !.gitignore

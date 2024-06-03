@@ -1,4 +1,4 @@
-source /opt/ros/galactic/setup.sh
+source /opt/ros/jazzy/setup.sh
 
 if [ -z "$CONTROL_ROOT" ]; then
     toplevel_dir="/home/pi/control"
@@ -7,33 +7,59 @@ else
 fi
 
 echo "Root is - ${toplevel_dir}"
+if [ ! -f "${toplevel_dir}/setup.sh" ]; then
+  echo "Not in main workspace"
+  return 0
+fi
 
 export PROJECT_ROOT=${toplevel_dir}
 
-# Setup scripts
-export PROJECT_SCRIPTS_ROOT=${PROJECT_ROOT}/scripts
+# Setup utils
+export PROJECT_UTILS_ROOT=${PROJECT_ROOT}/_utils
 if [ -z "$CONTROL_ROOT" ]; then
     # Not in systemd
-    source ${PROJECT_SCRIPTS_ROOT}/_utils/_base.sh
+    source ${PROJECT_UTILS_ROOT}/_base.sh
+    information "Sourced base script"
 else
     # In systemd - do not have term and tput
     function cecho() {
         echo "${3}"
     }
+    function information() {
+        cecho "${1}"
+    }
+    function success() {
+        cecho "${1}"
+    }
 fi
 
-# Dirs variabless
-export PATH=${PROJECT_SCRIPTS_ROOT}:$PATH
-export DSDL_OUTPUT=${PROJECT_ROOT}/common
+env_file="${PROJECT_ROOT}/.env"
+if [ -f "${env_file}" ]; then
+    export $(cat ${env_file} | xargs)
+    information "Sourced .env"
+fi
+
+# Dirs variables
+export PATH=${PROJECT_UTILS_ROOT}:$PATH
+export COMMON_DIR=${PROJECT_ROOT}/common
 export EXTERNAL_DIR=${PROJECT_ROOT}/external
 export ROS_DIR=${PROJECT_ROOT}/ros
+export DSDL_OUTPUT=${COMMON_DIR}
 
 # ROS2 ws
-source "${EXTERNAL_DIR}/drivers/install/setup.bash"
-source "${ROS_DIR}/install/setup.bash"
+drivers_setup_file="${EXTERNAL_DIR}/install/setup.sh"
+if [ -f "${drivers_setup_file}" ]; then
+    information "Source drivers setup"
+    source ${drivers_setup_file}
+fi
+ros_setup_file="${PROJECT_ROOT}/install/setup.sh"
+if [ -f "${ros_setup_file}" ]; then
+    information "Source ROS setup"
+    source ${ros_setup_file}
+fi
 
 # Python config
-export PYTHONPATH=${PROJECT_ROOT}/network_tools:${DSDL_OUTPUT}:${PROJECT_SCRIPTS_ROOT}:$PYTHONPATH
+export PYTHONPATH=${EXTERNAL_DIR}/network_tools:${COMMON_DIR}:${PROJECT_UTILS_ROOT}:$PYTHONPATH
 
 # Yakut defaults
 export YAKUT_FORMAT=json
@@ -48,6 +74,11 @@ popd > /dev/null
 
 # Usefull functions
 
+function run_string() {
+    echo "${1}"
+    eval "${1}"
+}
+
 function clear_ros() {
     rm -rf "${EXTERNAL_DIR}/drivers/build" "${EXTERNAL_DIR}/drivers/devel" "${EXTERNAL_DIR}/drivers/install"
     rm -rf "${ROS_DIR}/build" "${ROS_DIR}/devel" "${ROS_DIR}/install"
@@ -58,15 +89,9 @@ function link_common() {
     ln -s $(realpath --relative-to=. "$DSDL_OUTPUT") ${1:-$cwd}/include
 }
 
-function link_libcyphal() {
-    cwd=`pwd`
-    mkdir -p ${1:-$cwd}/libs
-    ln -s $(realpath --relative-to=./libs "$EXTERNAL_DIR"/libcyphal) ${1:-$cwd}/libs/libcyphal
-}
-
 function network() {
     python3 -m network_tools "${@:1}"
 }
 
-cecho -c 'green' "Sourced all"
+success 'green' "Sourced all"
 return 0

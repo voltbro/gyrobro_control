@@ -93,5 +93,5 @@ function network() {
     python3 -m network_tools "${@:1}"
 }
 
-success 'green' "Sourced all"
+success 'green' "Setup done"
 return 0

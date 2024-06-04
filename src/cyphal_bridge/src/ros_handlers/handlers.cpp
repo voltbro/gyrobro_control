@@ -23,11 +23,7 @@ bool ResetDriveProvider::callback(
     const std::shared_ptr<cyphal_bridge::srv::ResetDrive::Request> request,
     std::shared_ptr<cyphal_bridge::srv::ResetDrive::Response> response
 ) {
-    // TODO: real who responded
-    response->has_responded[0] = false;
-    response->has_responded[1] = false;
-    response->has_responded[2] = false;
-    response->has_responded[3] = false;
+    response->has_responded = false;
 
     switch (request->drive) {
         case 0:
@@ -35,7 +31,6 @@ bool ResetDriveProvider::callback(
             motor_service->send_state_all(false);
             motor_service->send_torque_all(0);
             motor_service->send_state_all(true);
-            response->has_responded[0] = response->has_responded[1] = response->has_responded[2] = response->has_responded[3] = true;
             break;
         case 2:
         case 4:
@@ -45,11 +40,14 @@ bool ResetDriveProvider::callback(
             motor_service->send_state(request->drive, false);
             motor_service->send_torque(request->drive, 0);
             motor_service->send_state(request->drive, true);
-            response->has_responded[(int)std::log2(request->drive) - 1] = true;
             break;
         default:
             return false;
     }
+
+    // TODO: real who responded
+    response->has_responded = true;
+
     return true;
 }
 

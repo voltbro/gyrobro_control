@@ -7,7 +7,6 @@
 #include <thread>
 
 #include <rclcpp/rclcpp.hpp>
-#include "rclcpp_action/rclcpp_action.hpp"
 #include <std_msgs/msg/float64.hpp>
 
 #include <cyphal/subscriptions/subscription.h>
@@ -176,44 +175,4 @@ public:
         const std::shared_ptr<cyphal_bridge::srv::Stand::Request>,
         std::shared_ptr<cyphal_bridge::srv::Stand::Response>
     ) override;
-};
-
-template <typename T>
-class ROSActionServer {
-private:
-    std::shared_ptr<rclcpp_action::Server<T>> action_server;
-public:
-    using GoalHandle = rclcpp_action::ServerGoalHandle<T>;
-
-    rclcpp::Logger logger;
-
-    virtual rclcpp_action::GoalResponse handle_goal(
-        const rclcpp_action::GoalUUID& uuid,
-        std::shared_ptr<const typename T::Goal> goal
-    ) {
-        RCLCPP_INFO(logger, "Received goal request");
-        return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
-    }
-
-    virtual rclcpp_action::CancelResponse handle_cancel(const std::shared_ptr<GoalHandle> goal_handle) {
-        RCLCPP_INFO(logger, "Received request to cancel goal");
-        return rclcpp_action::CancelResponse::ACCEPT;
-    }
-
-    virtual void handle_accepted(const std::shared_ptr<GoalHandle> goal_handle) {
-        std::thread{std::bind(&ROSActionServer::execute, this, _1), goal_handle}.detach();
-    }
-
-    virtual void execute(const std::shared_ptr<GoalHandle> goal_handle) = 0;
-
-    ROSActionServer(rclcpp::Node& node, const std::string& action_name):
-        logger(get_logger_with_name(node, action_name)) {
-        action_server = rclcpp_action::create_server<T> (
-            &node,
-            action_name,
-            std::bind(&ROSActionServer::handle_goal, this, _1, _2),
-            std::bind(&ROSActionServer::handle_cancel, this, _1),
-            std::bind(&ROSActionServer::handle_accepted, this, _1)
-        );
-    };
 };

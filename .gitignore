@@ -9,10 +9,7 @@ NOTES.md
 
 ### IDE
 # VSCode
-.vscode
-!.vscode/*.json
-!.vscode/*.dict
-!.vscode/explorer_control.code-workspace
+.vscode/*.code-workspace
 # Xi
 default.profraw
 

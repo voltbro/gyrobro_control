@@ -93,5 +93,10 @@ function network() {
     python3 -m network_tools "${@:1}"
 }
 
+if [ -z "$CONTROL_ROOT" ]; then
+    information "Source .venv"
+    source .venv/bin/activate
+fi
+
 success 'green' "Setup done"
 return 0

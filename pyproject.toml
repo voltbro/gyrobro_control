@@ -13,6 +13,8 @@ pycyphal = {extras = ["transport-can-pythoncan", "transport-serial", "transport-
 python-can = "^4.3.1"
 yakut = {extras = ["joystick"], version = "^0.13.0"}
 nunavut = "^2.3.1"
+numpy = "^1.26.4"
+control = "^0.10.0"
 
 [tool.poetry.group.dev.dependencies]
 empy = "3.3.4"

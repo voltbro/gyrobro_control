@@ -14,7 +14,7 @@
     - `ros2 service call /stand cyphal_bridge/srv/Stand "{move_up: false}"` - опустить
 2. Колеса. Момент может быть и отрицательным, это контролирует направление вращения:
     - `ros2 topic pub -r 10 /wheels/left/voltage std_msgs/msg/Float64 "data: 2"` - левое
-    - `ros2 topic pub -r 10 /wheels/right/voltage std_msgs/msg/Float64 "data: 2"` - правое
+    - `ros2 topic pub -r 10 /wheels/right/torque std_msgs/msg/Float64 "data: 2"` - правое
 3. Состояние колес: `ros2 topic echo /wheels/state`. Сообщение: `sensor_msgs/msg/JointState`
 ```
 header:

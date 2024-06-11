@@ -52,6 +52,8 @@ public:
     void send_off();
     void send_torque(CanardNodeID node_id, float torque);
     void send_torque_all(float torque);
+    void send_voltage(CanardNodeID node_id, float voltage);
+    void send_voltage_all(float voltage);
 };
 
 class HeartbeatService : public AbstractSubscription<HBeat> {

@@ -59,7 +59,7 @@ if [ -f "${ros_setup_file}" ]; then
 fi
 
 # Python config
-export PYTHONPATH=${EXTERNAL_DIR}/network_tools:${COMMON_DIR}:${PROJECT_UTILS_ROOT}:$PYTHONPATH
+export PYTHONPATH=${EXTERNAL_DIR}:${COMMON_DIR}:${PROJECT_UTILS_ROOT}:$PYTHONPATH
 
 # Yakut defaults
 export YAKUT_FORMAT=json
@@ -95,7 +95,7 @@ function network() {
 
 if [ -z "$CONTROL_ROOT" ]; then
     information "Source .venv"
-    source .venv/bin/activate
+    source /home/pi/control/.venv/bin/activate
 fi
 
 success 'green' "Setup done"

@@ -45,6 +45,8 @@ public:
 class WheelCommandHandler : public ROSHandler<std_msgs::msg::Float64> {
 friend class WheelHandler;
 private:
+    rclcpp::Node& node;
+
     const std::function<void(float)> sender;
     const bool is_inverted;
     bool is_zeroed = false;
@@ -63,16 +65,21 @@ public:
         std::function<void(double)> sender,
         bool is_inverted
     ) : ROSHandler(node, topic),
+        node(node),
         sender(sender),
         is_inverted(is_inverted) {};
 };
 
 class WheelHandler {
 private:
+    rclcpp::Node& node;
+    rclcpp::Logger logger;
+
     const CanardNodeID target_id;
     const std::shared_ptr<MotorService> motor_service;
     static const uint32_t ZEROING_MILLIS = 350;
 
+    WheelCommandHandler voltage_handler;
     WheelCommandHandler torque_handler;
 public:
     void zeroing_check(uint64_t current_time);

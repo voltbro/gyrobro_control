@@ -104,7 +104,7 @@ int main(int argc, char ** argv)
     executor.add_node(main_node);
 
     uint64_t last_heartbeat_time = 0;
-    uint64_t last_down_check = 0;
+    uint64_t last_system_check = 0;
     uint64_t last_wheel_feedback = 0;
     uint64_t last_zero_check = 0;
 
@@ -115,7 +115,9 @@ int main(int argc, char ** argv)
             heartbeat();
         })
 
-        EACH_N_TICKS(1000, last_down_check, {
+        EACH_N_TICKS(1000, last_system_check, {
+            RCLCPP_INFO(main_logger, "FDCAN TX queue size: %d", interface->queue_size());
+
             if (hbeat_service->is_anyone_down(tick)) {
                 is_recovering = true;
                 main_node->send_color(I_HMI::Interface::LED_1, 255, 0, 0);

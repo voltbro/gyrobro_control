@@ -5,10 +5,12 @@
 #include <string>
 
 #include <uavcan/si/unit/torque/Scalar_1_0.h>
+#include <uavcan/si/unit/voltage/Scalar_1_0.h>
 
 #include "utils.h"
 
 TYPE_ALIAS(Torque, uavcan_si_unit_torque_Scalar_1_0)
+TYPE_ALIAS(Voltage, uavcan_si_unit_voltage_Scalar_1_0)
 
 void MotorService::send_state(CanardNodeID node_id, uint8_t state) {
     RegisterAccessRequest::Type request = {};
@@ -45,6 +47,18 @@ void MotorService::send_torque(CanardNodeID node_id, float torque) {
 void MotorService::send_torque_all(float torque) {
     send_torque(left_motor, torque);
     send_torque(right_motor, -torque);
+}
+
+void MotorService::send_voltage(CanardNodeID node_id, float voltage) {
+    Voltage::Type msg = {};
+    static CanardTransferID voltage_transfer_id = 0;
+    msg.volt = voltage;
+    interface->send_msg<Voltage>(&msg, VOLTAGE_PORT + node_id, &voltage_transfer_id);
+}
+
+void MotorService::send_voltage_all(float voltage) {
+    send_voltage(left_motor, voltage);
+    send_voltage(right_motor, -voltage);
 }
 
 void MotorService::send_state_all(uint8_t state) {

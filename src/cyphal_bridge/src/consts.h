@@ -10,3 +10,4 @@
 static constexpr CanardPortID ANGLE_PORT = 6998;
 static constexpr CanardPortID ANGULAR_VELOCITY_PORT = 7006;
 static constexpr CanardPortID TORQUE_PORT = 1423;
+static constexpr CanardPortID VOLTAGE_PORT = 3423;

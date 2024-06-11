@@ -73,5 +73,6 @@
       "**/.vscode": true,
       "**/.vs": true
     },
-    "C_Cpp.intelliSenseMemoryLimit": 1024
+    "C_Cpp.intelliSenseMemoryLimit": 1024,
+    "cmake.sourceDirectory": "/home/pi/vbcontrol"
   }

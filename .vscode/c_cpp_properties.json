@@ -7,6 +7,7 @@
                 "${workspaceFolder}/common",
                 "${workspaceFolder}/common/libcxxcanard",
                 "/opt/ros/jazzy/include/**",
+                "/home/pi/vbcontrol/include"
             ],
             "defines": [],
             "compilerPath": "/usr/bin/gcc",

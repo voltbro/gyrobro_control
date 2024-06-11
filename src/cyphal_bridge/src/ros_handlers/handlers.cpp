@@ -29,7 +29,7 @@ bool ResetDriveProvider::callback(
         case 0:
             RCLCPP_INFO(logger, "Resetting all drives");
             motor_service->send_state_all(false);
-            motor_service->send_torque_all(0);
+            motor_service->send_voltage_all(0);
             motor_service->send_state_all(true);
             break;
         case 2:
@@ -38,7 +38,7 @@ bool ResetDriveProvider::callback(
         case 16:
             RCLCPP_INFO(logger, "Resetting drive <%d>", request->drive);
             motor_service->send_state(request->drive, false);
-            motor_service->send_torque(request->drive, 0);
+            motor_service->send_voltage(request->drive, 0);
             motor_service->send_state(request->drive, true);
             break;
         default:
@@ -77,32 +77,33 @@ bool PowerServicesProvider::callback(
 }
 
 void WheelCommandHandler::callback(std_msgs::msg::Float64::ConstSharedPtr msg) {
-    RCLCPP_INFO(logger, "Sending voltage %f", msg->data);
+    RCLCPP_INFO_THROTTLE(logger, *node.get_clock(), 50, "Sending voltage %f", msg->data);
     double speed = msg->data;
     if (is_inverted) speed = -speed;
 
     sender(speed);
 
     last_update = timeMillis();
-    is_zeroed = false;
+    if (is_zeroed) {
+        RCLCPP_WARN(logger, "Recieved message, waking up");
+        is_zeroed = false;
+    }
 }
 
 void WheelHandler::zeroing_check(uint64_t current_time) {
-    //uint64_t last_update = std::max(torque_handler.last_update, speed_handler.last_update);
-    uint64_t last_update = torque_handler.last_update;
+    uint64_t last_update = std::max(voltage_handler.last_update, torque_handler.last_update);
     bool is_zeroed = true;
-    /*
-    if (!voltage_handler.is_zeroed || !speed_handler.is_zeroed) {
+
+    if (!voltage_handler.is_zeroed || !torque_handler.is_zeroed) {
         is_zeroed = false;
     }
-    */
-   is_zeroed = torque_handler.is_zeroed;
+
     if ((current_time - last_update) < ZEROING_MILLIS || is_zeroed) {
         return;
     }
-    torque_handler.sender(0);
-    //torque_handler.is_zeroed = speed_handler.is_zeroed = true;
-    torque_handler.is_zeroed= true;
+    RCLCPP_WARN(logger, "Timeout, sending ZERO");
+    voltage_handler.sender(0);
+    torque_handler.is_zeroed = voltage_handler.is_zeroed = true;
 }
 
 // Для использования в конструкторах. Ожидаем, что произойдет copy elision (RVO)
@@ -124,11 +125,16 @@ WheelHandler::WheelHandler(
     CanardNodeID target_id,
     const std::shared_ptr<MotorService> motor_service,
     bool is_inverted
-) : torque_handler(node, str(format("/wheels/%1%/torque") % get_readable_name(target_id)),
-                   std::function<void(double)>(std::bind(&MotorService::send_torque, motor_service, target_id, _1)),
-                   is_inverted),
+) : voltage_handler(node, str(format("/wheels/%1%/voltage") % get_readable_name(target_id)),
+                    std::function<void(double)>(std::bind(&MotorService::send_voltage, motor_service, target_id, _1)),
+                    is_inverted),
+    torque_handler(node, str(format("/wheels/%1%/torque") % get_readable_name(target_id)),
+                    std::function<void(double)>(std::bind(&MotorService::send_torque, motor_service, target_id, _1)),
+                    is_inverted),
     motor_service(motor_service),
-    target_id(target_id)
+    target_id(target_id),
+    node(node),
+    logger(get_logger_with_name(node, str(format("/wheels/%1%") % get_readable_name(target_id))))
     {}
 
 TYPE_ALIAS(BeeperRequest, voltbro_hmi_beeper_service_Request_1_0)

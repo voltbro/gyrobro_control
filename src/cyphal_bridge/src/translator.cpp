@@ -50,6 +50,9 @@ void signalFinalizer(int signum) {
 
     std::cout << "Recieved termination signal" << std::endl;
 
+    std::cout << "Stopping cyphal processing threads" << std::endl;
+    interface->stop_all_threads();
+
     std::cout << "Attempting to delete heartbeat_service" << std::endl;
     hbeat_service.reset();
     std::cout << "Attempting to delete battery_service" << std::endl;
@@ -108,6 +111,8 @@ int main(int argc, char ** argv)
     uint64_t last_wheel_feedback = 0;
     uint64_t last_zero_check = 0;
 
+    interface->start_threads();
+
     while (rclcpp::ok()) {
         static bool is_recovering = false;
         uint64_t tick = timeMillis();
@@ -140,7 +145,6 @@ int main(int argc, char ** argv)
             main_node->zeroing_check(tick);
         })
 
-        interface->loop();
         executor.spin_some();
     }
 

@@ -19,7 +19,6 @@ find_package(Boost COMPONENTS REQUIRED stacktrace_basic stacktrace_backtrace)
 
 get_filename_component(CYPHAL_DIR "include/libcxxcanard" ABSOLUTE)
 message(STATUS "${CMAKE_CURRENT_LIST_DIR} | Using <${CYPHAL_DIR}> as directory of libcxxcanard")
-
 add_subdirectory(${CYPHAL_DIR} ${PROJECT_BINARY_DIR}/build/libcxxcanard)
 
 find_package (Eigen3 3.3 REQUIRED NO_MODULE)

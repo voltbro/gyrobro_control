@@ -34,16 +34,12 @@ private:
     bool is_recovering = false;
 
 public:
-    CYPHAL_BRIDGE_PUBLIC BridgeNode(rclcpp::NodeOptions options);
+    CYPHAL_BRIDGE_PUBLIC BridgeNode(const rclcpp::NodeOptions& options);
 
     void hbeat_cb();
     void system_check_cb();
     void wheel_feedback_cb();
     void zero_check_cb();
-
-    void start() {
-        interface->start_threads();
-    }
 
     CYPHAL_BRIDGE_PUBLIC virtual ~BridgeNode();
 };

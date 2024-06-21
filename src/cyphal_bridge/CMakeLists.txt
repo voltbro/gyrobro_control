@@ -31,6 +31,7 @@ find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
+find_package(rclcpp_components REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/HMIBeeper.msg"
@@ -66,20 +67,22 @@ ament_export_dependencies(rosidl_default_runtime)
 add_executable(translator ${SOURCES})
 target_compile_features(translator PUBLIC ${COMPILE_FEATS})
 rosidl_target_interfaces(translator ${PROJECT_NAME} "rosidl_typesupport_cpp")
-ament_target_dependencies(translator ${AMENT_DEPS} rosidl_default_generators)
+ament_target_dependencies(translator ${AMENT_DEPS} rosidl_default_generators "rclcpp" "rclcpp_components")
 
-#add_library(translator_node SHARED ${SOURCES})
-#target_compile_definitions(translator_node PRIVATE "CYPHAL_BRIDGE_DLL")
-#target_compile_features(translator_node PUBLIC ${COMPILE_FEATS})
-#ament_target_dependencies(translator_node ${AMENT_DEPS})
+add_library(translator_node SHARED ${SOURCES})
+rosidl_target_interfaces(translator_node ${PROJECT_NAME} "rosidl_typesupport_cpp")
+ament_target_dependencies(translator_node ${AMENT_DEPS} rosidl_default_generators "rclcpp" "rclcpp_components")
+target_compile_definitions(translator_node PRIVATE "CYPHAL_BRIDGE_DLL")
+target_compile_features(translator_node PUBLIC ${COMPILE_FEATS})
+rclcpp_components_register_nodes(translator_node "CyphalBridge::BridgeNode")
 
 install(TARGETS libcxxcanard LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION})
 
-#install(TARGETS translator_node
-#  ARCHIVE DESTINATION lib
-#  LIBRARY DESTINATION lib
-#  RUNTIME DESTINATION bin
-#)
+install(TARGETS translator_node
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
 
 install(TARGETS translator DESTINATION lib/${PROJECT_NAME})
 

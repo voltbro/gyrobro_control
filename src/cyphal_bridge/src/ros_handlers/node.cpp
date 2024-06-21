@@ -2,15 +2,16 @@
 
 #include <chrono>
 
+#include <rclcpp_components/register_node_macro.hpp>
 #include <cyphal/providers/LinuxCAN.h>
 #include <cyphal/allocators/o1/o1_allocator.h>
 
 #include <utils.h>
 
 using namespace CyphalBridge;
- using namespace std::chrono_literals;
+using namespace std::chrono_literals;
 
-BridgeNode::BridgeNode(rclcpp::NodeOptions options) : Node("cyphal_bridge") {
+BridgeNode::BridgeNode(const rclcpp::NodeOptions& options) : Node("cyphal_bridge", options) {
     interface = std::shared_ptr<CyphalInterface>(CyphalInterface::create_heap<LinuxCAN, O1Allocator>(
         99,
         "can0",
@@ -48,6 +49,8 @@ BridgeNode::BridgeNode(rclcpp::NodeOptions options) : Node("cyphal_bridge") {
     zero_check_timer = create_wall_timer(
         50ms, std::bind(&BridgeNode::zero_check_cb, this)
     );
+
+    interface->start_threads();
 }
 
 void BridgeNode::hbeat_cb() {
@@ -130,6 +133,7 @@ BridgeNode::~BridgeNode() {
 
     std::cout << "Destroying CyphalInterface" << std::endl;
     interface.reset();
+    std::cout << "CyphalInterface exists: " << bool(interface) << std::endl;
 }
 
-//RCLCPP_COMPONENTS_REGISTER_NODE(BridgeNode)
+RCLCPP_COMPONENTS_REGISTER_NODE(BridgeNode)

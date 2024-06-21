@@ -13,10 +13,10 @@
 using boost::format;
 
 // Для использования в конструкторах. Ожидаем, что произойдет copy elision (RVO)
-rclcpp::Logger get_logger_with_name(const rclcpp::Node& node, const std::string& in) {
+rclcpp::Logger get_logger_with_name(const rclcpp::Node* node, const std::string& in) {
     std::string logger_name = in.substr(1);
     std::replace(logger_name.begin(), logger_name.end(), '/', '.');
-    return node.get_logger().get_child(logger_name);
+    return node->get_logger().get_child(logger_name);
 }
 
 bool ResetDriveProvider::callback(
@@ -77,7 +77,7 @@ bool PowerServicesProvider::callback(
 }
 
 void WheelCommandHandler::callback(std_msgs::msg::Float64::ConstSharedPtr msg) {
-    RCLCPP_INFO_THROTTLE(logger, *node.get_clock(), 50, "Sending voltage %f", msg->data);
+    RCLCPP_INFO_THROTTLE(logger, clock, 50, "Sending voltage %f", msg->data);
     double speed = msg->data;
     if (is_inverted) speed = -speed;
 
@@ -121,7 +121,7 @@ std::string get_readable_name(CanardNodeID id_) {
 }
 
 WheelHandler::WheelHandler(
-    rclcpp::Node& node,
+    rclcpp::Node* node,
     CanardNodeID target_id,
     const std::shared_ptr<MotorService> motor_service,
     bool is_inverted
@@ -133,7 +133,6 @@ WheelHandler::WheelHandler(
                     is_inverted),
     motor_service(motor_service),
     target_id(target_id),
-    node(node),
     logger(get_logger_with_name(node, str(format("/wheels/%1%") % get_readable_name(target_id))))
     {}
 
@@ -171,7 +170,7 @@ void HMIHandler::send_color(
     RCLCPP_INFO(
         ROSHandler<cyphal_bridge::msg::HMILed>::logger,
         "Sending color (%d %d %d) to interface %d with d=%f, f=%f",
-        r, g, b, hmi_interface, duration, frequency
+        r, g, b, static_cast<uint8_t>(hmi_interface), duration, frequency
     );
 
     LEDRequest::Type led_msg = {0};

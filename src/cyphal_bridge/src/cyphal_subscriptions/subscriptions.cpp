@@ -115,7 +115,7 @@ bool HeartbeatService::is_anyone_down(uint64_t now) {
 }
 
 BatteryService::BatteryService(
-    std::shared_ptr<rclcpp::Node> node,
+    rclcpp::Node* node,
     const std::shared_ptr<CyphalInterface> interface
 ) :
     AbstractSubscription<BatteryState>(interface, 7993),

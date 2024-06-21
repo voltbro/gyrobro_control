@@ -24,7 +24,7 @@
 
 using namespace std::placeholders;
 
-rclcpp::Logger get_logger_with_name(const rclcpp::Node& node, const std::string& in);
+rclcpp::Logger get_logger_with_name(const rclcpp::Node* node, const std::string& in);
 
 template <typename T>
 class ROSHandler {
@@ -33,19 +33,19 @@ private:
 public:
     rclcpp::Logger logger;
 
-    ROSHandler(rclcpp::Node& node, const std::string& topic, size_t queue_size):
+    ROSHandler(rclcpp::Node* node, const std::string& topic, size_t queue_size):
         logger(get_logger_with_name(node, topic)) {
-        subscription = node.create_subscription<T>(topic, queue_size, std::bind(&ROSHandler::callback, this, _1));
+        subscription = node->create_subscription<T>(topic, queue_size, std::bind(&ROSHandler::callback, this, _1));
         RCLCPP_INFO(logger, "Subscribed to topic <%s>", topic.c_str());
     }
-    ROSHandler(rclcpp::Node& node, const std::string& topic): ROSHandler(node, topic, 10) {}
+    ROSHandler(rclcpp::Node* node, const std::string& topic): ROSHandler(node, topic, 10) {}
     virtual void callback(typename T::ConstSharedPtr) = 0;
 };
 
 class WheelCommandHandler : public ROSHandler<std_msgs::msg::Float64> {
 friend class WheelHandler;
 private:
-    rclcpp::Node& node;
+    rclcpp::Clock& clock;
 
     const std::function<void(float)> sender;
     const bool is_inverted;
@@ -55,24 +55,24 @@ public:
     void callback(std_msgs::msg::Float64::ConstSharedPtr msg) override;
 
     WheelCommandHandler(
-        rclcpp::Node& node,
+        rclcpp::Node* node,
         const std::string& topic,
         std::function<void(double)> sender
     ) : WheelCommandHandler(node, topic, sender, false) {};
     WheelCommandHandler(
-        rclcpp::Node& node,
+        rclcpp::Node* node,
         const std::string& topic,
         std::function<void(double)> sender,
         bool is_inverted
     ) : ROSHandler(node, topic),
-        node(node),
         sender(sender),
-        is_inverted(is_inverted) {};
+        is_inverted(is_inverted),
+        clock(*node->get_clock()) {
+    };
 };
 
 class WheelHandler {
 private:
-    rclcpp::Node& node;
     rclcpp::Logger logger;
 
     const CanardNodeID target_id;
@@ -84,12 +84,12 @@ private:
 public:
     void zeroing_check(uint64_t current_time);
     WheelHandler(
-        rclcpp::Node& node,
+        rclcpp::Node* node,
         CanardNodeID target_id,
         const std::shared_ptr<MotorService> motor_service
     ) : WheelHandler(node, target_id, motor_service, false) {};
     WheelHandler(
-        rclcpp::Node& node,
+        rclcpp::Node* node,
         CanardNodeID target_id,
         const std::shared_ptr<MotorService> motor_service,
         bool is_inverted
@@ -104,7 +104,7 @@ private:
 public:
 
     HMIHandler(
-        rclcpp::Node& node,
+        rclcpp::Node* node,
         const std::shared_ptr<CyphalInterface> interface
     ) : ROSHandler<cyphal_bridge::msg::HMIBeeper>(node, "/hmi/beeper"),
         ROSHandler<cyphal_bridge::msg::HMILed>(node, "/hmi/led"),
@@ -136,9 +136,9 @@ private:
 public:
     rclcpp::Logger logger;
 
-    ServiceProvider(rclcpp::Node& node, const std::string& service_name):
+    ServiceProvider(rclcpp::Node* node, const std::string& service_name):
         logger(get_logger_with_name(node, service_name)) {
-        service = node.create_service<T>(service_name, std::bind(&ServiceProvider::callback, this, _1, _2));
+        service = node->create_service<T>(service_name, std::bind(&ServiceProvider::callback, this, _1, _2));
         RCLCPP_INFO(logger, "Providing service <%s>", service_name.c_str());
     }
     virtual bool callback(const std::shared_ptr<typename T::Request>, std::shared_ptr<typename T::Response>) = 0;
@@ -148,7 +148,7 @@ class ResetDriveProvider: ServiceProvider<cyphal_bridge::srv::ResetDrive> {
 private:
     const std::shared_ptr<MotorService> motor_service;
 public:
-    ResetDriveProvider(rclcpp::Node& node, const std::shared_ptr<MotorService> motor_service):
+    ResetDriveProvider(rclcpp::Node* node, const std::shared_ptr<MotorService> motor_service):
         ServiceProvider(node, "/reset_drives"),
         motor_service(motor_service) {};
     bool callback(
@@ -161,7 +161,7 @@ class PowerServicesProvider: ServiceProvider<cyphal_bridge::srv::PowerReset> {
 private:
     const std::shared_ptr<CyphalInterface> interface;
 public:
-    PowerServicesProvider(rclcpp::Node& node, const std::shared_ptr<CyphalInterface> interface):
+    PowerServicesProvider(rclcpp::Node* node, const std::shared_ptr<CyphalInterface> interface):
         ServiceProvider(node, "/power/reset"),
         interface(interface) {};
     bool callback(
@@ -175,7 +175,7 @@ class StandServiceProvider : public ServiceProvider<cyphal_bridge::srv::Stand> {
 private:
     const std::shared_ptr<CyphalInterface> interface;
 public:
-    StandServiceProvider(rclcpp::Node& node, const std::shared_ptr<CyphalInterface> interface):
+    StandServiceProvider(rclcpp::Node* node, const std::shared_ptr<CyphalInterface> interface):
         ServiceProvider(node, "/stand"),
         interface(interface) {};
     bool callback(

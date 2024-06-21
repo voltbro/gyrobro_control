@@ -86,7 +86,7 @@ private:
     rclcpp::Publisher<sensor_msgs::msg::BatteryState>::SharedPtr publisher;
     rclcpp::Logger logger;
 public:
-    BatteryService(std::shared_ptr<rclcpp::Node> node, const std::shared_ptr<CyphalInterface> interface);
+    BatteryService(rclcpp::Node* node, const std::shared_ptr<CyphalInterface> interface);
     void handler(
         const voltbro_battery_state_1_0& bat_info,
         CanardRxTransfer* transfer
@@ -152,7 +152,7 @@ private:
     rclcpp::Logger logger;
 public:
     WheelFeedbackService(
-        std::shared_ptr<rclcpp::Node> node,
+        rclcpp::Node* node,
         const std::shared_ptr<CyphalInterface> interface,
         rclcpp::Logger& parent_logger) :
         angle_service(std::make_unique<AngleService>(interface)),

@@ -40,8 +40,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/Stand.srv"
 )
 
-add_executable(translator ${SOURCES})
-target_include_directories(translator PUBLIC
+include_directories(translator PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libcxxcanard>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
@@ -52,24 +51,36 @@ target_include_directories(translator PUBLIC
   ${COMMON_LIBS_DIR}
   ${Boost_INCLUDE_DIRS}
 )
-target_compile_features(translator PUBLIC c_std_99 cxx_std_17)
-target_link_libraries(translator
+link_libraries(
   libcxxcanard
   Eigen3::Eigen
   ${Boost_STACKTRACE_BASIC_LIBRARY}
   ${Boost_STACKTRACE_BACKTRACE_LIBRARY}
-  dl)
+  dl
+)
+set(COMPILE_FEATS c_std_99 cxx_std_17)
+set(AMENT_DEPS rclcpp std_msgs sensor_msgs nav_msgs)
 
 ament_export_dependencies(rosidl_default_runtime)
+
+add_executable(translator ${SOURCES})
+target_compile_features(translator PUBLIC ${COMPILE_FEATS})
 rosidl_target_interfaces(translator ${PROJECT_NAME} "rosidl_typesupport_cpp")
+ament_target_dependencies(translator ${AMENT_DEPS} rosidl_default_generators)
 
-ament_target_dependencies(translator rclcpp std_msgs sensor_msgs nav_msgs rosidl_default_generators)
+#add_library(translator_node SHARED ${SOURCES})
+#target_compile_definitions(translator_node PRIVATE "CYPHAL_BRIDGE_DLL")
+#target_compile_features(translator_node PUBLIC ${COMPILE_FEATS})
+#ament_target_dependencies(translator_node ${AMENT_DEPS})
 
-install(TARGETS libcxxcanard
-  LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
-)
+install(TARGETS libcxxcanard LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION})
 
-install(TARGETS translator
-  DESTINATION lib/${PROJECT_NAME})
+#install(TARGETS translator_node
+#  ARCHIVE DESTINATION lib
+#  LIBRARY DESTINATION lib
+#  RUNTIME DESTINATION bin
+#)
+
+install(TARGETS translator DESTINATION lib/${PROJECT_NAME})
 
 ament_package()

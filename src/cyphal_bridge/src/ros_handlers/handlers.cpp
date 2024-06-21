@@ -1,4 +1,5 @@
-#include "handlers.h"
+#include "cyphal_bridge/ros_handlers/handlers.h"
+#include "cyphal_bridge/utils.h"
 
 #include <boost/format.hpp>
 
@@ -7,8 +8,6 @@
 #include <uavcan/node/ExecuteCommand_1_1.h>
 #include <voltbro/hmi/beeper_service_1_0.h>
 #include <voltbro/hmi/led_service_1_0.h>
-
-#include <utils.h>
 
 using boost::format;
 

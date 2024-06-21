@@ -1,12 +1,11 @@
-#include "node.h"
+#include "cyphal_bridge/ros_handlers/node.h"
+#include "cyphal_bridge/utils.h"
 
 #include <chrono>
 
 #include <rclcpp_components/register_node_macro.hpp>
 #include <cyphal/providers/LinuxCAN.h>
 #include <cyphal/allocators/o1/o1_allocator.h>
-
-#include <utils.h>
 
 using namespace CyphalBridge;
 using namespace std::chrono_literals;

@@ -18,9 +18,9 @@
 #include <cyphal_bridge/srv/power_reset.hpp>
 #include <cyphal_bridge/srv/stand.hpp>
 
-#include "../cyphal_subscriptions/subscriptions.h"
-#include "../consts.h"
-#include "../bases.h"
+#include "cyphal_bridge/cyphal_subscriptions/subscriptions.h"
+#include "cyphal_bridge/consts.h"
+#include "cyphal_bridge/bases.h"
 
 using namespace std::placeholders;
 

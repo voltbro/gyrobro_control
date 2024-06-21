@@ -5,9 +5,8 @@
 #include <rclcpp/rclcpp.hpp>
 #include <cyphal/cyphal.h>
 
-#include <visibility.h>
-
-#include "handlers.h"
+#include "cyphal_bridge/visibility.h"
+#include "cyphal_bridge/ros_handlers/handlers.h"
 
 namespace CyphalBridge {
 class BridgeNode:

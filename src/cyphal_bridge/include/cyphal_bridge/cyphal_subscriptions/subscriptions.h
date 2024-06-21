@@ -22,9 +22,9 @@
 #include <uavcan/si/unit/angle/Scalar_1_0.h>
 #include <uavcan/node/Heartbeat_1_0.h>
 
-#include "../consts.h"
-#include "../bases.h"
-#include "utils.h"
+#include "cyphal_bridge/consts.h"
+#include "cyphal_bridge/bases.h"
+#include "cyphal_bridge/utils.h"
 
 TYPE_ALIAS(BatteryState, voltbro_battery_state_1_0)
 TYPE_ALIAS(AngularVelocity, uavcan_si_unit_angular_velocity_Scalar_1_0)

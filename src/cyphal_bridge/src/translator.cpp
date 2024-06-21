@@ -5,7 +5,7 @@
 
 #include <rclcpp/rclcpp.hpp>
 
-#include "ros_handlers/node.h"
+#include "cyphal_bridge/ros_handlers/node.h"
 
 int main(int argc, char ** argv)
 {

@@ -1,4 +1,5 @@
-#include "subscriptions.h"
+#include "cyphal_bridge/cyphal_subscriptions/subscriptions.h"
+#include "cyphal_bridge/utils.h"
 
 #include <algorithm>
 #include <iostream>
@@ -6,8 +7,6 @@
 
 #include <uavcan/si/unit/torque/Scalar_1_0.h>
 #include <uavcan/si/unit/voltage/Scalar_1_0.h>
-
-#include "utils.h"
 
 TYPE_ALIAS(Torque, uavcan_si_unit_torque_Scalar_1_0)
 TYPE_ALIAS(Voltage, uavcan_si_unit_voltage_Scalar_1_0)

@@ -17,7 +17,7 @@ set(Boost_USE_STATIC_RUNTIME OFF)
 
 find_package(Boost COMPONENTS REQUIRED stacktrace_basic stacktrace_backtrace)
 
-get_filename_component(CYPHAL_DIR "include/libcxxcanard" ABSOLUTE)
+get_filename_component(CYPHAL_DIR "libs/libcxxcanard" ABSOLUTE)
 message(STATUS "${CMAKE_CURRENT_LIST_DIR} | Using <${CYPHAL_DIR}> as directory of libcxxcanard")
 add_subdirectory(${CYPHAL_DIR} ${PROJECT_BINARY_DIR}/build/libcxxcanard)
 
@@ -42,9 +42,10 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 )
 
 include_directories(translator PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libcxxcanard>
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+  ./include
+  ./libs
+  ./libs/libcxxcanard
+  ./src
   $<INSTALL_INTERFACE:include/cyphal_bridge>
   ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
   ${Eigen_INCLUDE_DIRS}
@@ -85,5 +86,10 @@ install(TARGETS translator_node
 )
 
 install(TARGETS translator DESTINATION lib/${PROJECT_NAME})
+
+install(
+  DIRECTORY include/
+  DESTINATION include
+)
 
 ament_package()

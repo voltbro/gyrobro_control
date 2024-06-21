@@ -14,7 +14,10 @@ void signalFinalizer(int signum) {
     if (is_terminating) {
         return;
     }
+    std::cout << "Recieved termination signal" << std::endl;
+    std::cout << "Destroying main node" << std::endl;
     main_node.reset();
+    std::cout << "Shutting down ROS" << std::endl;
     rclcpp::shutdown();
     exit(signum);
 }

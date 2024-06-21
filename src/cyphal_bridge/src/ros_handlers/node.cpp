@@ -90,22 +90,33 @@ void BridgeNode::zero_check_cb() {
 }
 
 BridgeNode::~BridgeNode() {
-    std::cout << "Recieved termination signal" << std::endl;
-
     std::cout << "Stopping cyphal processing threads" << std::endl;
     interface->stop_all_threads();
 
-    std::cout << "Attempting to delete heartbeat_service" << std::endl;
+    std::cout << "Destroying heartbeat_service" << std::endl;
     hbeat_service.reset();
-    std::cout << "Attempting to delete battery_service" << std::endl;
+    std::cout << "Destroying battery_service" << std::endl;
     battery_service.reset();
-    std::cout << "Attempting to delete wheel_feedback_service" << std::endl;
+    std::cout << "Destroying wheel_feedback_service" << std::endl;
     wheel_feedback_service.reset();
+    std::cout << "Destroying wheel_handlers" << std::endl;
+    for (auto& ptr: wheel_handlers) {
+        ptr.reset();
+    }
 
-    std::cout << "Attempting to delete motor_service" << std::endl;
+    std::cout << "Destroying power_services" << std::endl;
+    power_services.reset();
+    std::cout << "Destroying reset_drive" << std::endl;
+    reset_drive.reset();
+    std::cout << "Destroying stand_service" << std::endl;
+    stand_service.reset();
+
+    std::cout << "Destroying motor_service" << std::endl;
     motor_service.reset();
 
-    std::cout << "Checking if cyphal is running" << std::endl;
+    std::cout << "Destroying hmi" << std::endl;
+    hmi.reset();
+
     if (interface->is_up()) {
         std::cout << "Processing last CAN TX messages. Deadline: +5s" << std::endl;
         uint64_t start = timeMillis();
@@ -114,7 +125,11 @@ BridgeNode::~BridgeNode() {
             interface->process_tx_once();
             now = timeMillis();
         }
+        std::cout << "All messages processed" << std::endl;
     }
+
+    std::cout << "Destroying CyphalInterface" << std::endl;
+    interface.reset();
 }
 
 //RCLCPP_COMPONENTS_REGISTER_NODE(BridgeNode)

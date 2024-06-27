@@ -6,8 +6,12 @@ int main(int argc, char ** argv) {
     rclcpp::init(argc, argv);
     rclcpp::Logger logger = rclcpp::get_logger("compositor");
 
-    // MultiThreadedExecutor позволяет всем нашим нодам исполняться паралельно
-    // Но как и любая параллеьная штука, может создать баги, так что если что можно заменить на SingleThreadedExecutor
+    /*
+     * MultiThreadedExecutor позволяет всем нашим нодам исполняться паралельно,
+     * но как и любая параллеьная штука, может создать баги, так что если что можно заменить на SingleThreadedExecutor.
+     * У меня есть подозрение, что in-memory передача сообщений работает только с SingleThreadedExecutor, но я это не
+     * проверял, надо просто позапускать и посмотреть.
+     */
     rclcpp::executors::MultiThreadedExecutor exec(rclcpp::ExecutorOptions(), 3);
 
     // Загружаем CyphalBridge:BridgeNode

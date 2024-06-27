@@ -61,21 +61,27 @@ link_libraries(
   dl
 )
 set(COMPILE_FEATS c_std_99 cxx_std_17)
-set(AMENT_DEPS rclcpp std_msgs sensor_msgs nav_msgs)
+set(AMENT_DEPS rclcpp std_msgs sensor_msgs nav_msgs rosidl_default_generators rclcpp)
 
 ament_export_dependencies(rosidl_default_runtime)
 
 add_executable(translator ${SOURCES})
+# Common compilation
 target_compile_features(translator PUBLIC ${COMPILE_FEATS})
 rosidl_target_interfaces(translator ${PROJECT_NAME} "rosidl_typesupport_cpp")
-ament_target_dependencies(translator ${AMENT_DEPS} rosidl_default_generators "rclcpp" "rclcpp_components")
+ament_target_dependencies(translator ${AMENT_DEPS})
 
 add_library(translator_node SHARED ${SOURCES})
-rosidl_target_interfaces(translator_node ${PROJECT_NAME} "rosidl_typesupport_cpp")
-ament_target_dependencies(translator_node ${AMENT_DEPS} rosidl_default_generators "rclcpp" "rclcpp_components")
-target_compile_definitions(translator_node PRIVATE "CYPHAL_BRIDGE_DLL")
+# Common compilation
 target_compile_features(translator_node PUBLIC ${COMPILE_FEATS})
+rosidl_target_interfaces(translator_node ${PROJECT_NAME} "rosidl_typesupport_cpp")
+ament_target_dependencies(translator_node ${AMENT_DEPS} "rclcpp_components")
+# Library compilation
+target_compile_definitions(translator_node PRIVATE "CYPHAL_BRIDGE_DLL")
+# Library export
 rclcpp_components_register_nodes(translator_node "CyphalBridge::BridgeNode")
+ament_export_include_directories(include)
+ament_export_libraries(translator_node)
 
 install(TARGETS libcxxcanard LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION})
 
@@ -86,10 +92,5 @@ install(TARGETS translator_node
 )
 
 install(TARGETS translator DESTINATION lib/${PROJECT_NAME})
-
-install(
-  DIRECTORY include/
-  DESTINATION include
-)
 
 ament_package()

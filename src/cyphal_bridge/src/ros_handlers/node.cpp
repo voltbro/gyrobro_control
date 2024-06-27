@@ -3,7 +3,9 @@
 
 #include <chrono>
 
+#ifdef CYPHAL_BRIDGE_DLL
 #include <rclcpp_components/register_node_macro.hpp>
+#endif
 #include <cyphal/providers/LinuxCAN.h>
 #include <cyphal/allocators/o1/o1_allocator.h>
 
@@ -135,4 +137,6 @@ BridgeNode::~BridgeNode() {
     std::cout << "CyphalInterface exists: " << bool(interface) << std::endl;
 }
 
+#ifdef CYPHAL_BRIDGE_DLL
 RCLCPP_COMPONENTS_REGISTER_NODE(BridgeNode)
+#endif

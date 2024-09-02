@@ -76,7 +76,7 @@ bool PowerServicesProvider::callback(
 }
 
 void WheelCommandHandler::callback(std_msgs::msg::Float64::ConstSharedPtr msg) {
-    RCLCPP_INFO_THROTTLE(logger, clock, 50, "Sending voltage %f", msg->data);
+    // RCLCPP_INFO_THROTTLE(logger, clock, 50, "Sending voltage %f", msg->data);
     double speed = msg->data;
     if (is_inverted) speed = -speed;
 

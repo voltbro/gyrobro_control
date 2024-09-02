@@ -74,5 +74,7 @@
       "**/.vs": true
     },
     "C_Cpp.intelliSenseMemoryLimit": 2048,
-    "cmake.sourceDirectory": "/home/pi/vbcontrol"
+    "cmake.sourceDirectory": "/home/pi/vbcontrol",
+    "C_Cpp.intelliSenseEngineFallback": "disabled",
+    "cmake.configureOnOpen": false
   }

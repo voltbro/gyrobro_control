@@ -85,7 +85,7 @@ void HeartbeatService::handler(
     CanardRxTransfer* transfer
 ) {
     uint8_t node_id = transfer->metadata.remote_node_id;
-    RCLCPP_INFO(logger, "Recieved heartbeat message from: [%d]", node_id);
+    // RCLCPP_INFO(logger, "Recieved heartbeat message from: [%d]", node_id);
 
     if (last_hbeats.count(node_id) == 0) {
         return;

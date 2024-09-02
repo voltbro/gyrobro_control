@@ -1,6 +1,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include "class_loader/class_loader.hpp"
 #include "rclcpp_components/node_factory.hpp"
+// #include "pid_balance_cpp/pid_balance_cpp.hpp"
 
 int main(int argc, char ** argv) {
     rclcpp::init(argc, argv);
@@ -31,6 +32,22 @@ int main(int argc, char ** argv) {
     // Тут обычный ROS код (добавялем свою ноду в executor и тд)
     // exec.add_node(...)
     // ...
+    // auto pid = std::make_shared<pid_balance_cpp::PID_Balance>(options);
+    // exec.add_node(pid);
+    // TODO: разобраться, как указывать просто имя файла, а не путь к нему целиком
+    // auto pid_loader = std::make_unique<class_loader::ClassLoader>("/home/pi/control/install/pid_balance_cpp/lib/libpid_balance_cpp.so");
+    auto pid_loader = std::make_unique<class_loader::ClassLoader>("/home/pi/control/install/lqr_balance_cpp/lib/liblqr_balance_cpp.so");
+    auto pid_classes = pid_loader->getAvailableClasses<rclcpp_components::NodeFactory>();
+    std::vector<rclcpp_components::NodeInstanceWrapper> pid_node_wrappers;
+    for (auto loaded_class : pid_classes) {
+        RCLCPP_INFO(logger, "Instantiate class %s", loaded_class.c_str());
+        auto node_factory = pid_loader->createInstance<rclcpp_components::NodeFactory>(loaded_class);
+        auto pid_wrapper = node_factory->create_node_instance(options);
+        auto pid_node = pid_wrapper.get_node_base_interface();
+        pid_node_wrappers.push_back(pid_wrapper);
+        exec.add_node(pid_node);
+    }
+
     exec.spin();
 
     // Завершаем CyphalBridge:BridgeNode
@@ -38,6 +55,12 @@ int main(int argc, char ** argv) {
         exec.remove_node(wrapper.get_node_base_interface());
     }
     node_wrappers.clear();
+
+    // Завершаем CyphalBridge:BridgeNode
+    for (auto wrapper : pid_node_wrappers) {
+        exec.remove_node(wrapper.get_node_base_interface());
+    }
+    pid_node_wrappers.clear();
 
     rclcpp::shutdown();
 }

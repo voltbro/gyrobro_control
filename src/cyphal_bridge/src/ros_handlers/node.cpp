@@ -67,7 +67,7 @@ void BridgeNode::hbeat_cb() {
 }
 
 void BridgeNode::system_check_cb() {
-    RCLCPP_INFO(get_logger(), "FDCAN TX queue size: %zu", interface->queue_size());
+    // RCLCPP_INFO(get_logger(), "FDCAN TX queue size: %zu", interface->queue_size());
 
     if (hbeat_service->is_anyone_down(timeMillis())) {
         is_recovering = true;

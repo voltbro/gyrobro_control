@@ -18,10 +18,10 @@
     R: 0.0795						# wheel radius [m]
 
     # Body parameters
-    M: 3.9 #4.414                       # body weight [kg]
+    M: 4.414 #3.9 #4.414        # body weight [kg]
     W: 0.37						# body width [m]
     D: 0.09					    # body depth [m]
-    h: 0.45 #0.4 						# body height [m]
+    h: 0.45 #0.4 				# body height [m]
 
     fm: 0.0022					    # friction coefficient between body & DC motor
     fw: 0.0063           			    # friction coefficient between wheel & floor
@@ -35,7 +35,7 @@
     n: 1.0							# Gear ratio
     Kt: 0.42 # Motor torque constant
     Kb: 0.37
-    torq_max: 8.0
+    torq_max: 4.0
 
     # Kalman Filters
     # lkf
@@ -62,7 +62,7 @@
 
     # friction compensation
     gain: 1.0
-    offset: 0.02
+    offset: 0.0
 
     # imu calibration
     # pitch_offset: 0.055
@@ -94,16 +94,22 @@
   ros__parameters:
     Q_lqr: [0.05, 1.0, 10.0, 1.0, 1.0, 1000000.0, 100000.0]
     R_lqr: 40000.0
-    # Q_lqr: [0.1, 1.0, 10.0, 1.0, 1.0, 1000000.0, 100000.0]
-    # R_lqr: 20000.0
 
 /mpc:
   ros__parameters:
-    n_horizon_mpc: 60
-    max_torq_mpc: 5.0
+    n_horizon_mpc: 150
+    max_torq_mpc: 4.0
     max_d_torq_mpc: 0.0 # 0.0 if infinity
-    max_psi_mpc: 0.3
+    max_psi_mpc: 0.5
     x0_mpc: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # initial guess of state
-    Q_mpc: [0.0, 40.0, 5000.0, 16.0, 100.0, 500.0, 50.0]
-    R_du_mpc: 20000.0
-    R_u_mpc: 0.0
+    # Q_mpc: [0.0, 5.0, 100.0, 20.0, 400.0, 500.0, 50.0]
+    # Q_mpc: [0.0, 3.0, 100.0, 1.6, 14.0, 32.0, 1.0] # R=1
+    # Q_mpc: [0.03, 6.0, 200.0, 1.5, 28.0, 64.0, 2.0] # R=2
+    # Q_mpc: [0.1, 18.0, 1000.0, 4.0, 40.0, 200.0, 8.0]  # R=4
+    # Q_mpc: [0.1, 1.5, 20.0, 0.15, 2.0, 7.0, 0.3]  # R=0.1
+
+    # Q_mpc: [0.0, 3.0, 100.0, 0.0, 2.0, 28.0, 1.0] # R=1
+    # R_mpc: 1.0
+    Q_mpc: [0.0, 10.0, 800.0, 0.01, 2.0, 28.0, 1.0] # R=1
+    R_mpc: 0.8
+    R_du_mpc: 0.0

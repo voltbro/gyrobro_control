@@ -157,7 +157,7 @@ namespace lqr_balance_cpp
 
         wheel_left_cmd_pub = this->create_publisher<std_msgs::msg::Float64>(wheels_left_cmd_topic, 1);
         wheel_right_cmd_pub = this->create_publisher<std_msgs::msg::Float64>(wheels_right_cmd_topic, 1);
-        state_pub = this->create_publisher<std_msgs::msg::Float64MultiArray>("state", 10);
+        state_pub = this->create_publisher<std_msgs::msg::Float64MultiArray>("ref_state", 10);
         kf_state_pub = this->create_publisher<std_msgs::msg::Float64MultiArray>("filtered_state", 10);
 
         imu_sub = this->create_subscription<sensor_msgs::msg::Imu>(imu_topic, 10, std::bind(&LQR_Balance::imu_callback, this, _1));
@@ -428,7 +428,7 @@ namespace lqr_balance_cpp
       yaw = euler_z - first_yaw;
 
       d_pitch = msg.angular_velocity.x;
-      d_yaw = msg.angular_velocity.y;
+      d_yaw = -msg.angular_velocity.y;
     }
 
     void LQR_Balance::cmd_vel_callback(const geometry_msgs::msg::Twist & msg)
@@ -454,10 +454,10 @@ namespace lqr_balance_cpp
         first_wheel_angle[1] = msg.position[1];
         first_wheel_msg = false;
       }
-      wheel_angle[0] = float_t(msg.position[0] - first_wheel_angle[0]);
-      wheel_angle[1] = -(msg.position[1] - first_wheel_angle[1]);
-      wheel_speed[0] = msg.velocity[0];
-      wheel_speed[1] = -msg.velocity[1];
+      wheel_angle[0] = -float_t(msg.position[0] - first_wheel_angle[0]);
+      wheel_angle[1] = (msg.position[1] - first_wheel_angle[1]);
+      wheel_speed[0] = -msg.velocity[0];
+      wheel_speed[1] = msg.velocity[1];
     }
 
     void LQR_Balance::mode_srv_callback(const std::shared_ptr<std_srvs::srv::SetBool::Request> request,
@@ -487,7 +487,7 @@ namespace lqr_balance_cpp
     void LQR_Balance::get_states()
     {
       // get phi
-      phi_tmp = fmod((2*M_PI - yaw - pre_phi), 2*M_PI);
+      phi_tmp = fmod((2*M_PI + yaw - pre_phi), 2*M_PI);
       if (phi_tmp > M_PI)
       {
         phi += (phi_tmp - 2*M_PI);
@@ -553,7 +553,8 @@ namespace lqr_balance_cpp
       auto state_msg = std_msgs::msg::Float64MultiArray();
       state_msg.data.resize(7);
       get_states();
-      state_msg.data = x_real;
+    //   state_msg.data = x_real;
+      state_msg.data = std::vector<double>{ref_x(0), ref_x(1), ref_x(2), ref_x(3), ref_x(4), ref_x(5), ref_x(6)};//x_real;
 
       auto kf_state_msg = std_msgs::msg::Float64MultiArray();
       z_kf.setZero();
@@ -605,6 +606,7 @@ namespace lqr_balance_cpp
                 // cout <<
             }
         }
+        cout << K_fb << endl;
 
         // form reference vector
         // ref_x << 0, 0, 0, 0, 0, 0, 0;
@@ -617,16 +619,16 @@ namespace lqr_balance_cpp
 
         if (abs(u(0)) < torq_max)
         {
-            ref_x(THETA) += (ref_vel * Ts);
+            ref_x(THETA) += (ref_vel * real_ts);
             ref_x(I_THETA) += (ref_x(THETA) * real_ts);
         }
 
-        if (ref_vel == 0.0 && pre_ref_vel != 0)
-        {
-            ref_x(THETA) = cur_x(THETA);
-            ref_x(I_THETA) = cur_x(I_THETA);
-            // cout << "yo!" << endl;
-        }
+        // if (ref_vel == 0.0 && pre_ref_vel != 0)
+        // {
+        //     ref_x(THETA) = cur_x(THETA);
+        //     ref_x(I_THETA) = cur_x(I_THETA);
+        //     // cout << "yo!" << endl;
+        // }
         // else
         // {
         //     ref_x(THETA) += (ref_vel * real_ts);
@@ -654,8 +656,8 @@ namespace lqr_balance_cpp
         ref_x(I_THETA) = cur_x(I_THETA);
       }
 
-        left_torq_msg.data = vbmath::fric_comp((float)((-u(0))*1.01), (float)(gain), (float)(offset));
-        right_torq_msg.data = vbmath::fric_comp((float)(u(1)), (float)(gain), (float)(offset));
+        left_torq_msg.data = vbmath::fric_comp((float)((u(0))*1.01), (float)(gain), (float)(offset));
+        right_torq_msg.data = vbmath::fric_comp((float)(-u(1)), (float)(gain), (float)(offset));
 
         u_kf.setZero();
         u_kf << -left_torq_msg.data, -right_torq_msg.data;

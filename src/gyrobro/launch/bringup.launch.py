@@ -8,7 +8,7 @@ import launch
 import launch_ros.actions
 
 launch_args = [
-    DeclareLaunchArgument("control", default_value=TextSubstitution(text="pid")),
+    DeclareLaunchArgument("control", default_value=TextSubstitution(text="mpc")),
     # DeclareLaunchArgument('joy_dev', default_value='/dev/input/js0'),
 ]
 
@@ -41,8 +41,8 @@ def launch_setup(context):
         )
     elif ctrl_type == "mpc":
         node1 = Node(
-            package="mpc_balance",
-            executable="mpc_balance",
+            package="mpc_balance_cpp",
+            executable="mpc_balance_cpp",
             namespace="",
             name="mpc",
             output="screen",
@@ -50,10 +50,10 @@ def launch_setup(context):
         )
     else:
         node1 = Node(
-            package="pid_balance_cpp",
-            executable="pid_balance_cpp",
+            package="mpc_balance_cpp",
+            executable="mpc_balance_cpp",
             namespace="",
-            name="pid",
+            name="mpc",
             output="screen",
             parameters=[config],
         )
@@ -62,7 +62,7 @@ def launch_setup(context):
 
 
 def generate_launch_description():
-    # opfunc = OpaqueFunction(function = launch_setup)
+    opfunc = OpaqueFunction(function=launch_setup)
 
     # joy_dev = launch.substitutions.LaunchConfiguration('joy_dev')
 
@@ -114,7 +114,7 @@ def generate_launch_description():
     ld.add_action(joy_node)
     ld.add_action(radiolink_node)
     ld.add_action(bhi360_node)
-    # ld.add_action(opfunc)
-    ld.add_action(control_node)
+    ld.add_action(opfunc)
+    # ld.add_action(control_node)
 
     return ld

@@ -16,7 +16,9 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(cyphal_bridge REQUIRED)
-find_package(pid_balance_cpp REQUIRED)
+# find_package(pid_balance_cpp REQUIRED)
+# find_package(lqr_balance_cpp REQUIRED)
+find_package(mpc_balance_cpp REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
 # find_package(std_msgs REQUIRED)
@@ -40,7 +42,7 @@ target_compile_features(compositor PUBLIC c_std_99 cxx_std_17)
 # pid_balance_cpp
 #   )
 
-ament_target_dependencies(compositor rclcpp class_loader rclcpp_components cyphal_bridge pid_balance_cpp) # std_msgs
+ament_target_dependencies(compositor rclcpp class_loader rclcpp_components cyphal_bridge mpc_balance_cpp) # std_msgs
 # sensor_msgs
 # geometry_msgs
 # std_srvs

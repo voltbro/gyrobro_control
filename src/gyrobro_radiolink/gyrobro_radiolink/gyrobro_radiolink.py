@@ -43,7 +43,7 @@ class GyrobroRadiolink(Node):
         # self.vel_mode = 0
 
         self.b_lpf, self.a_lpf = scipy.signal.iirfilter(
-            1, Wn=0.5, fs=40, btype="low", ftype="butter"
+            1, Wn=5.0, fs=40, btype="low", ftype="butter"
         )
         self.z_lpf = np.zeros(self.b_lpf.size - 1)
 
@@ -102,6 +102,8 @@ class GyrobroRadiolink(Node):
 
         if self.robot_mode is True and self.R2 == 0:
             ref_vel_x_ = self.ref_vel_x * self.vel_coeff
+            if abs(ref_vel_x_) < (0.2 * self.vel_coeff):
+                ref_vel_x_ = 0.0
             res, self.z_lpf = scipy.signal.lfilter(
                 self.b_lpf, self.a_lpf, [ref_vel_x_], zi=self.z_lpf
             )
@@ -111,16 +113,16 @@ class GyrobroRadiolink(Node):
             # self.out_ref_vel = self.in_ref_vel - K_LPF*self.d_ref_vel
             # self.pre_ref_vel = self.in_ref_vel
 
-            if abs(ref_vel_x_) < (0.2 * self.vel_coeff) or abs(res[0]) < (
-                0.2 * self.vel_coeff
-            ):
-                self.cmd_vel_msg.linear.x = 0.0
-            else:
-                if ref_vel_x_ > 0:
-                    self.cmd_vel_msg.linear.x = res[0] - (0.2 * self.vel_coeff)
-                else:
-                    self.cmd_vel_msg.linear.x = res[0] + (0.2 * self.vel_coeff)
-
+            # if abs(ref_vel_x_) < (0.2 * self.vel_coeff) or abs(res[0]) < (
+            #     0.2 * self.vel_coeff
+            # ):
+            #     self.cmd_vel_msg.linear.x = 0.0
+            # else:
+            #     if ref_vel_x_ > 0:
+            #         self.cmd_vel_msg.linear.x = res[0] - (0.2 * self.vel_coeff)
+            #     else:
+            #         self.cmd_vel_msg.linear.x = res[0] + (0.2 * self.vel_coeff)
+            self.cmd_vel_msg.linear.x = res[0]
             # self.get_logger().info('Publishing: "%s"' % self.cmd_vel_msg.linear.x)
 
             self.cmd_vel_msg.angular.z = self.ref_vel_z * 2.0

@@ -2,8 +2,8 @@
 
 #include <cyphal/cyphal.h>
 
-#define CID_R 2
-#define CID_L 4
+#define CID_R 4
+#define CID_L 2
 #define CID_PWR 9
 #define CID_S 8
 

@@ -32,11 +32,12 @@ int main(int argc, char ** argv) {
     // Тут обычный ROS код (добавялем свою ноду в executor и тд)
     // exec.add_node(...)
     // ...
-    // auto pid = std::make_shared<pid_balance_cpp::PID_Balance>(options);
+    // auto pid = std::make_shared<pid_balance_cpp::LQR_Balance>(options);
     // exec.add_node(pid);
     // TODO: разобраться, как указывать просто имя файла, а не путь к нему целиком
     // auto pid_loader = std::make_unique<class_loader::ClassLoader>("/home/pi/control/install/pid_balance_cpp/lib/libpid_balance_cpp.so");
     auto pid_loader = std::make_unique<class_loader::ClassLoader>("/home/pi/control/install/lqr_balance_cpp/lib/liblqr_balance_cpp.so");
+    // auto pid_loader = std::make_unique<class_loader::ClassLoader>("/home/pi/control/install/mpc_balance_cpp/lib/libmpc_balance_cpp.so");
     auto pid_classes = pid_loader->getAvailableClasses<rclcpp_components::NodeFactory>();
     std::vector<rclcpp_components::NodeInstanceWrapper> pid_node_wrappers;
     for (auto loaded_class : pid_classes) {
@@ -56,7 +57,7 @@ int main(int argc, char ** argv) {
     }
     node_wrappers.clear();
 
-    // Завершаем CyphalBridge:BridgeNode
+    // Завершаем LQR
     for (auto wrapper : pid_node_wrappers) {
         exec.remove_node(wrapper.get_node_base_interface());
     }

@@ -1,3 +1,6 @@
+JIT_POLICY/
+libtorch/
+
 # Local keys
 *.pub
 *.key

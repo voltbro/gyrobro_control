@@ -10,7 +10,7 @@ import numpy as np
 
 SLOW = 3.0
 NORMAL = 20.0
-FAST = 50.0
+FAST = 20.0
 
 
 class GyrobroRadiolink(Node):

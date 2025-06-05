@@ -8,7 +8,7 @@ import launch
 import launch_ros.actions
 
 launch_args = [
-    DeclareLaunchArgument("control", default_value=TextSubstitution(text="mpc")),
+    DeclareLaunchArgument("control", default_value=TextSubstitution(text="rl")),
     # DeclareLaunchArgument('joy_dev', default_value='/dev/input/js0'),
 ]
 
@@ -23,8 +23,8 @@ def launch_setup(context):
 
     if ctrl_type == "lqr":
         node1 = Node(
-            package="lqr_balance",
-            executable="lqr_balance",
+            package="lqr_balance_cpp",
+            executable="lqr_balance_cpp",
             namespace="",
             name="lqr",
             output="screen",
@@ -45,6 +45,15 @@ def launch_setup(context):
             executable="mpc_balance_cpp",
             namespace="",
             name="mpc",
+            output="screen",
+            parameters=[config],
+        )
+    elif ctrl_type == "rl":
+        node1 = Node(
+            package="rl_balance_cpp",
+            executable="rl_balance_cpp",
+            namespace="",
+            name="rl",
             output="screen",
             parameters=[config],
         )
@@ -78,6 +87,7 @@ def generate_launch_description():
         name="radiolink",
         output="screen",
         parameters=[config],
+        on_exit=launch.actions.Shutdown(),
     )
 
     bhi360_node = Node(

@@ -1,13 +1,13 @@
 /**:
   ros__parameters:
     #system
-    freq: 500.0
-    wheels_left_cmd_topic: "wheels/left/voltage"
-    wheels_right_cmd_topic: "wheels/right/voltage"
+    freq: 200.0 #500.0
+    wheels_left_cmd_topic: "wheels/left/torque" #"wheels/left/voltage"
+    wheels_right_cmd_topic: "wheels/right/torque" #"wheels/right/voltage"
     wheels_state_topic: "wheels/state"
     imu_topic: "bhi360/imu" #"bno055/imu" #
     sensor_noise: [0.00062, 0.0, 0.0008, 0.0, 0.00057] #[0.0, 0.0, 0.0, 0.0, 0.0] # [wheel_angle, pitch, d_pitch, yaw, d_yaw]
-    state_estimation: "ekf" # none, lkf, ekf, ukf
+    state_estimation: "none" # none, lkf, ekf, ukf
     # robot:
     Psi0: 0.01                     # Initial pitch
     g: 9.81             # gravity acceleration [m/sec**2]
@@ -35,7 +35,7 @@
     n: 1.0							# Gear ratio
     Kt: 0.42 # Motor torque constant
     Kb: 0.37
-    torq_max: 4.0
+    torq_max: 3.0 #4.0
 
     # Kalman Filters
     # lkf
@@ -113,3 +113,7 @@
     Q_mpc: [0.0, 10.0, 800.0, 0.01, 2.0, 28.0, 1.0] # R=1
     R_mpc: 0.8
     R_du_mpc: 0.0
+
+/rl:
+  ros__parameters:
+    max_torq_rl: 4.0

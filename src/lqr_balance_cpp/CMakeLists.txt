@@ -31,10 +31,11 @@ find_package(cyphal_bridge REQUIRED)
 # uncomment the following section in order to fill in
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
-# add_executable(lqr_balance_cpp src/lqr_balance_cpp.cpp)
-add_library(lqr_balance_cpp SHARED src/lqr_balance_cpp.cpp)
-target_compile_definitions(lqr_balance_cpp
-  PRIVATE "LQR_BALANCE_CPP_DLL")
+add_executable(lqr_balance_cpp src/lqr_balance_cpp.cpp)
+
+# add_library(lqr_balance_cpp SHARED src/lqr_balance_cpp.cpp)
+# target_compile_definitions(lqr_balance_cpp
+#   PRIVATE "LQR_BALANCE_CPP_DLL")
 target_link_libraries(lqr_balance_cpp
   ${std_msgs_TARGETS}
   )
@@ -51,12 +52,12 @@ ament_target_dependencies(lqr_balance_cpp rclcpp
                           cyphal_bridge
                           class_loader)
 # target_link_libraries(lqr_balance_cpp PRIVATE Eigen3::Eigen)
-rclcpp_components_register_nodes(lqr_balance_cpp "lqr_balance_cpp::LQR_Balance")
-set(node_plugins "${node_plugins}lqr_balance_cpp::LQR_Balance;$<TARGET_FILE:lqr_balance_cpp>\n")
+# rclcpp_components_register_nodes(lqr_balance_cpp "lqr_balance_cpp::LQR_Balance")
+# set(node_plugins "${node_plugins}lqr_balance_cpp::LQR_Balance;$<TARGET_FILE:lqr_balance_cpp>\n")
 
-rclcpp_components_register_nodes(lqr_balance_cpp "lqr_balance_cpp::LQR_Balance")
-ament_export_include_directories(include)
-ament_export_libraries(lqr_balance_cpp)
+# rclcpp_components_register_nodes(lqr_balance_cpp "lqr_balance_cpp::LQR_Balance")
+# ament_export_include_directories(include)
+# ament_export_libraries(lqr_balance_cpp)
 
 target_link_libraries(lqr_balance_cpp vbcontrol)
 

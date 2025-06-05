@@ -606,7 +606,7 @@ namespace lqr_balance_cpp
                 // cout <<
             }
         }
-        cout << K_fb << endl;
+        // cout << K_fb << endl;
 
         // form reference vector
         // ref_x << 0, 0, 0, 0, 0, 0, 0;

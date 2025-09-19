@@ -158,6 +158,8 @@ namespace mpc_balance_cpp
             bool mode;
             bool stand_up;
 
+            int counter;
+
             LowPassFilter lpf_i_theta;
             LowPassFilter lpf_d_theta;
             LowPassFilter lpf_theta;

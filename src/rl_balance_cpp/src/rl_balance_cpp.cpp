@@ -39,7 +39,7 @@ using std::placeholders::_2;
 #define NUM_FRAME_STACKS 10     // History length
 #define NUM_ACTIONS 2           // Number of actions
 #define DECIMATION 4            // Physics steps per control step
-#define ACTION_SCALE 2.0        // Scale for policy output
+#define ACTION_SCALE 2.0 //2.0 //         // Scale for policy output
 #define MAX_ITR 1e5             // Maximum iterations
 
 // Observation scaling factors
@@ -166,7 +166,7 @@ namespace rl_balance_cpp
 
         wheel_left_cmd_pub = this->create_publisher<std_msgs::msg::Float64>(wheels_left_cmd_topic, 1);
         wheel_right_cmd_pub = this->create_publisher<std_msgs::msg::Float64>(wheels_right_cmd_topic, 1);
-        state_pub = this->create_publisher<std_msgs::msg::Float64MultiArray>("ref_state", 10);
+        state_pub = this->create_publisher<std_msgs::msg::Float64MultiArray>("raw_state", 10);
         kf_state_pub = this->create_publisher<std_msgs::msg::Float64MultiArray>("filtered_state", 10);
 
         imu_sub = this->create_subscription<sensor_msgs::msg::Imu>(imu_topic, 10, std::bind(&RL_Balance::imu_callback, this, _1));
@@ -350,6 +350,7 @@ namespace rl_balance_cpp
 
         // RL Controller Initialization
         u.resize(dim_u);
+        pre_u.resize(dim_u);
         ref_x.resize(dim_x);
         cur_x.resize(dim_x);
         cur_x.setZero();
@@ -451,9 +452,9 @@ namespace rl_balance_cpp
         first_wheel_angle[1] = msg.position[1];
         first_wheel_msg = false;
       }
-      wheel_angle[0] = -float_t(msg.position[0] - first_wheel_angle[0]);
-      wheel_angle[1] = (msg.position[1] - first_wheel_angle[1]);
-      wheel_speed[0] = -msg.velocity[0];
+      wheel_angle[0] = float_t(msg.position[0] - first_wheel_angle[0]);
+      wheel_angle[1] = float_t(msg.position[1] - first_wheel_angle[1]);
+      wheel_speed[0] = msg.velocity[0];
       wheel_speed[1] = msg.velocity[1];
     }
 
@@ -555,54 +556,57 @@ namespace rl_balance_cpp
         state_msg.data.resize(7);
         get_states();
         //   state_msg.data = x_real;
-        state_msg.data = x_real;//std::vector<double>{ref_x(0), ref_x(1), ref_x(2), ref_x(3), ref_x(4), ref_x(5), ref_x(6)};//
+        state_msg.data = std::vector<double>{theta_l, wheel_speed[0],
+                                            theta_r, wheel_speed[1],
+                                            -psi, phi,
+                                            0.0};//x_real;//std::vector<double>{ref_x(0), ref_x(1), ref_x(2), ref_x(3), ref_x(4), ref_x(5), ref_x(6)};//
 
-        auto kf_state_msg = std_msgs::msg::Float64MultiArray();
-        z_kf.setZero();
-        z_kf << theta, psi, d_theta, d_psi, phi, d_phi;
+        // auto kf_state_msg = std_msgs::msg::Float64MultiArray();
+        // z_kf.setZero();
+        // z_kf << theta, psi, d_theta, d_psi, phi, d_phi;
 
-        if (state_estimation == "lkf")
-            x_kf = lkf.step(u_kf, z_kf);
-        else if (state_estimation == "ekf")
-            x_kf = ekf.step(dyn, u_kf, z_kf);
-        else if (state_estimation == "ukf")
-            x_kf = ukf.step(dyn, u_kf, z_kf);
+        // if (state_estimation == "lkf")
+        //     x_kf = lkf.step(u_kf, z_kf);
+        // else if (state_estimation == "ekf")
+        //     x_kf = ekf.step(dyn, u_kf, z_kf);
+        // else if (state_estimation == "ukf")
+        //     x_kf = ukf.step(dyn, u_kf, z_kf);
 
-        if (state_estimation == "none")
-        {
-            // cur_x = x_real;
-            cur_x = Eigen::Map<Eigen::VectorXd, Eigen::Unaligned>(x_real.data(), x_real.size());
-        }
-        else
-        {
-            x_kf[0] = lpf_i_theta.update(x_kf[0]);
-            x_kf[1] = lpf_theta.update(x_kf[1]);
-            x_kf[2] = lpf_psi.update(x_kf[2]);
-            x_kf[3] = lpf_d_theta.update(x_kf[3]);
-            x_kf[4] = lpf_d_psi.update(x_kf[4]);
-            x_kf[5] = lpf_phi.update(x_kf[5]);
-            x_kf[6] = lpf_d_phi.update(x_kf[6]);
-            cur_x = x_kf;
-        }
+        // if (state_estimation == "none")
+        // {
+        //     // cur_x = x_real;
+        //     cur_x = Eigen::Map<Eigen::VectorXd, Eigen::Unaligned>(x_real.data(), x_real.size());
+        // }
+        // else
+        // {
+        //     x_kf[0] = lpf_i_theta.update(x_kf[0]);
+        //     x_kf[1] = lpf_theta.update(x_kf[1]);
+        //     x_kf[2] = lpf_psi.update(x_kf[2]);
+        //     x_kf[3] = lpf_d_theta.update(x_kf[3]);
+        //     x_kf[4] = lpf_d_psi.update(x_kf[4]);
+        //     x_kf[5] = lpf_phi.update(x_kf[5]);
+        //     x_kf[6] = lpf_d_phi.update(x_kf[6]);
+        //     cur_x = x_kf;
+        // }
 
-        for (int i=0; i<7; i++)
-            kf_state_msg.data.push_back(x_kf(i));
+        // for (int i=0; i<7; i++)
+        //     kf_state_msg.data.push_back(x_kf(i));
 
         if (mode == true and std::abs(pitch) < 0.6)
         {
 
-            ref_x(PSI) = 0.0;
-            ref_x(D_PSI) = 0.0;
-            ref_x(D_THETA) = ref_vel;
-            ref_x(D_PHI) = ref_d_phi;
-            // ref_x(PHI) = cur_x(PHI);
-            ref_x(PHI) += (ref_d_phi * real_ts);
+            // ref_x(PSI) = 0.0;
+            // ref_x(D_PSI) = 0.0;
+            // ref_x(D_THETA) = ref_vel;
+            // ref_x(D_PHI) = ref_d_phi;
+            // // ref_x(PHI) = cur_x(PHI);
+            // ref_x(PHI) += (ref_d_phi * real_ts);
 
-            if (abs(u[0]) < torq_max)
-            {
-                ref_x(THETA) += (ref_vel * real_ts);
-                ref_x(I_THETA) += (ref_x(THETA) * real_ts);
-            }
+            // if (abs(u[0]) < torq_max)
+            // {
+            //     ref_x(THETA) += (ref_vel * real_ts);
+            //     ref_x(I_THETA) += (ref_x(THETA) * real_ts);
+            // }
 
             // compute observation
             obs_vec[0] = theta_l * dof_pos;
@@ -612,8 +616,8 @@ namespace rl_balance_cpp
             obs_vec[4] = psi * base_ang;
             obs_vec[5] = phi * base_ang;
             obs_vec[6] = 0.0;
-            obs_vec[7] = u[0];
-            obs_vec[8] = u[1];
+            obs_vec[7] = pre_u[0] / ACTION_SCALE;//0.0;//
+            obs_vec[8] = pre_u[1] / ACTION_SCALE;//0.0;//
             single_obs = torch::from_blob(obs_vec.data(), {1, 9}, torch::kFloat32);
             obs_buf_history.push_back(single_obs);
             obs_buf_history.pop_front();
@@ -621,16 +625,24 @@ namespace rl_balance_cpp
 
             // apply obs and get action
             action_ = policy.forward({obs_buf}).toTensor();
-            // torque_ = action_ * ACTION_SCALE;
-            // cout << action_[0] << " " << action_[1] << endl;
-            // cout << "rl" << endl;
-            u.assign(action_.data_ptr<float>(), action_.data_ptr<float>() + action_.numel());
-            u[0] *= ACTION_SCALE;
-            u[1] *= ACTION_SCALE;
-            // cout << u[0] << " " << u[1] << endl;
+            torque_ = action_ * ACTION_SCALE;
+            // cout << torque_ << endl;
 
+            // u.assign(action_.data_ptr<float>(), action_.data_ptr<float>() + action_.numel());
+            u.assign(torque_.data_ptr<float>(), torque_.data_ptr<float>() + torque_.numel());
+            // u[0] *= ACTION_SCALE;
+            // u[1] *= ACTION_SCALE;
+            // cout << u[0] << " " << u[1] << endl;
+            pre_u = u;
             u = vbmath::clip(u, float_t(-torq_max), float_t(torq_max));
-            cout << u[0] << " " << u[1] << endl;
+            // cout << u[0] << " " << u[1] << endl;
+            // cout << "---" << endl;
+            // for (int i = 0; i < 9; i++)
+            // {
+            //     cout << obs_vec[i] << " ";
+            // }
+            // cout << endl << "---" << endl;
+            // cout << single_obs << endl;
             // u = {0.0, 0.0};
         }
         else
@@ -640,16 +652,16 @@ namespace rl_balance_cpp
             ref_x(I_THETA) = cur_x(I_THETA);
         }
 
-        left_torq_msg.data = vbmath::fric_comp((float)((u[0])*1.01), (float)(gain), (float)(offset));
-        right_torq_msg.data = vbmath::fric_comp((float)(-u[1]), (float)(gain), (float)(offset));
+        left_torq_msg.data = vbmath::fric_comp((float)(u[0]), (float)(gain), (float)(offset)) * Kt;
+        right_torq_msg.data = vbmath::fric_comp((float)(u[1]), (float)(gain), (float)(offset)) * Kt;
 
-        u_kf.setZero();
-        u_kf << -left_torq_msg.data, -right_torq_msg.data;
+        // u_kf.setZero();
+        // u_kf << -left_torq_msg.data, -right_torq_msg.data;
 
-        // wheel_left_cmd_pub->publish(left_torq_msg);
-        // wheel_right_cmd_pub->publish(right_torq_msg);
+        wheel_left_cmd_pub->publish(left_torq_msg);
+        wheel_right_cmd_pub->publish(right_torq_msg);
         state_pub->publish(state_msg);
-        kf_state_pub->publish(kf_state_msg);
+        // kf_state_pub->publish(kf_state_msg);
 
         // check_params();
         // cout << pitch_offset << endl;

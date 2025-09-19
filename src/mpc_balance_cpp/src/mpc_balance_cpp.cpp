@@ -326,6 +326,8 @@ namespace mpc_balance_cpp
         cout << "Friction compensator parameters:" << endl;
         cout << "  Gain: " << gain << endl;
         cout << "  Offset: " << offset << endl;
+
+        counter = 0;
     }
 
     void MPC_Balance::imu_callback(const sensor_msgs::msg::Imu & msg)
@@ -484,8 +486,12 @@ namespace mpc_balance_cpp
 
       cur_x = x_kf;
 
-      for (int i=0; i<7; i++)
-          kf_state_msg.data.push_back(x_kf(i));
+    //   for (int i=0; i<7; i++)
+    //       kf_state_msg.data.push_back(x_kf(i));
+      kf_state_msg.data = std::vector<double>{theta_l, wheel_speed[0],
+                                            -theta_r, -wheel_speed[1],
+                                            -psi, phi,
+                                            0.0};
 
       if (mode == true and std::abs(pitch) < 0.6)
       {
@@ -497,10 +503,12 @@ namespace mpc_balance_cpp
         ref_x(THETA) += (ref_vel * Ts);
         ref_x(I_THETA) += (ref_x(THETA) * real_ts);
 
-        if (stand_up == true && abs(psi) > 0.02)
+        if (stand_up == true && abs(psi) > 0.05)
         {
             // take u via LQR
             u = K_fb * (ref_x - cur_x);
+            counter += 1;
+            // cout << counter <<  " " << psi << " " << u(0) << endl;
         }
         else
         {
@@ -513,7 +521,7 @@ namespace mpc_balance_cpp
             // take u
             u = prob.get_solution();
 
-            if (std::abs(pitch) > 0.32)
+            if (std::abs(pitch) > 0.35)
             {
                 stand_up = true;
                 rclcpp::sleep_for(std::chrono::nanoseconds(20000000));

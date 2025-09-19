@@ -117,6 +117,7 @@ namespace rl_balance_cpp
             // MatrixXd K_lqr;
             // MatrixXd K_fb;
             vector<float> u;
+            vector<float> pre_u;
             VectorXd e;
             VectorXd ref_x, cur_x;
 
@@ -232,7 +233,7 @@ namespace rl_balance_cpp
             torch::jit::script::Module policy;
             std::deque<torch::Tensor> obs_buf_history;
             torch::Tensor single_obs;
-            std::vector<double> obs_vec;
+            std::vector<float> obs_vec;
             torch::Tensor obs_buf;
             torch::Tensor action_;
             torch::Tensor torque_;

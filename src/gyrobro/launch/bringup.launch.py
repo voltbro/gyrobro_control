@@ -8,7 +8,8 @@ import launch
 import launch_ros.actions
 
 launch_args = [
-    DeclareLaunchArgument("control", default_value=TextSubstitution(text="rl")),
+    # DeclareLaunchArgument("control", default_value=TextSubstitution(text="mpc")),
+    DeclareLaunchArgument("control", default_value=TextSubstitution(text="rl"))
     # DeclareLaunchArgument('joy_dev', default_value='/dev/input/js0'),
 ]
 

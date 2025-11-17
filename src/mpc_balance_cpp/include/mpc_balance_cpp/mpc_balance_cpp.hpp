@@ -20,6 +20,7 @@
 #include <string>
 #include <math.h>
 #include <iostream>
+#include <fstream>
 
 #include "rclcpp/rclcpp.hpp"
 #include "class_loader/class_loader.hpp"
@@ -73,6 +74,13 @@ namespace mpc_balance_cpp
             void check_params();
             void get_states();
             void timer_callback();
+            float angle_wrap(float q);
+
+            void appendVectorToCSV(std::chrono::time_point<std::chrono::high_resolution_clock> cur_time,
+                            const std::vector<double>& vec,
+                            const float &left_voltage,
+                            const float &right_voltage,
+                            const std::string& filename);
 
             bool first_control_step;
 
@@ -110,6 +118,8 @@ namespace mpc_balance_cpp
             std::float_t pitch_offset;
 
             std::vector<double> x_real;
+
+            std::float_t Rw;
 
             std::float_t pitch;
             std::float_t d_pitch;
@@ -197,6 +207,9 @@ namespace mpc_balance_cpp
             VectorXd Q_mpc_standup;
             VectorXd R_;
             VectorXd Q_;
+
+            std::chrono::time_point<std::chrono::high_resolution_clock> time_init;
+            std::string filename;
     };
 }
 

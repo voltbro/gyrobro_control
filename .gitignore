@@ -1,5 +1,7 @@
 JIT_POLICY/
 libtorch/
+datasets/
+*.csv
 
 # Local keys
 *.pub

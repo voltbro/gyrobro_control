@@ -36,7 +36,7 @@ find_package(std_srvs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
-find_package(cyphal_bridge REQUIRED)
+# find_package(cyphal_bridge REQUIRED)
 find_package(Torch REQUIRED)
 # uncomment the following section in order to fill in
 # further dependencies manually.
@@ -61,7 +61,7 @@ ament_target_dependencies(${PROJECT_NAME}
                           geometry_msgs
                           std_srvs
                           tf2
-                          cyphal_bridge
+                        #   cyphal_bridge
                           class_loader)
 # target_link_libraries(${PROJECT_NAME} PRIVATE Eigen3::Eigen)
 # rclcpp_components_register_nodes(${PROJECT_NAME} "lqr_balance_cpp::LQR_Balance")

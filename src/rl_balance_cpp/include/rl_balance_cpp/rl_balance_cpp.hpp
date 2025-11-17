@@ -14,6 +14,9 @@
 #define PHI     5
 #define D_PHI   6
 
+#define LEFT 0
+#define RIGHT 1
+
 #include <torch/torch.h>
 #include <torch/script.h>
 
@@ -78,7 +81,17 @@ namespace rl_balance_cpp
             void check_params();
             void get_states();
             void timer_callback();
+            float angle_wrap(float q);
             torch::Tensor to_torch(std::deque<torch::Tensor>& history);
+
+            void appendVectorToCSV(std::chrono::time_point<std::chrono::high_resolution_clock> cur_time,
+                            const std::vector<double>& vec,
+                            const float &left_voltage,
+                            const float &right_voltage,
+                            VectorXd &quaternion,
+                            VectorXd &ang_vel,
+                            VectorXd &accel,
+                            const std::string& filename);
 
             bool first_control_step;
 
@@ -169,7 +182,7 @@ namespace rl_balance_cpp
             std::float_t d_psi;
             std::float_t psi;
 
-            // std::float_t e;
+            std::float_t Rw;
             // std::float_t d_e;
             // std::float_t i_e;
             // std::float_t pre_e;
@@ -237,6 +250,13 @@ namespace rl_balance_cpp
             torch::Tensor obs_buf;
             torch::Tensor action_;
             torch::Tensor torque_;
+
+            std::chrono::time_point<std::chrono::high_resolution_clock> time_init;
+            std::string filename;
+
+            VectorXd quaternion, ang_vel, accel;
+
+            double delta_x, wheel_vel_integral, ref_wheel_vel_integral;
 
     };
 }

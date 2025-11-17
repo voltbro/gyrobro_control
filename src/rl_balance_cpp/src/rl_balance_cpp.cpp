@@ -35,15 +35,18 @@ using std::placeholders::_1;
 using std::placeholders::_2;
 
 // Global constants instead of #define
-#define NUM_SINGLE_OBS  9       // One stack of observations
+#define NUM_SINGLE_OBS  10       // One stack of observations
+// #define NUM_SINGLE_OBS  12       // One stack of observations
 #define NUM_FRAME_STACKS 10     // History length
 #define NUM_ACTIONS 2           // Number of actions
-#define DECIMATION 4            // Physics steps per control step
-#define ACTION_SCALE 2.0 //2.0 //         // Scale for policy output
-#define MAX_ITR 1e5             // Maximum iterations
+// #define DECIMATION 4            // Physics steps per control step
+#define ACTION_SCALE 2.0 //3.0 //         // Scale for policy output
+// #define MAX_ITR 1e5             // Maximum iterations
+
+#define FILENAME "./datasets/gyrobro_rl_data_"
 
 // Observation scaling factors
-double dof_pos = 1.0 / 6.0;
+double dof_pos = 0.5; //1.0 / 6.0;
 double dof_vel = 0.05f;
 double base_ang = 2.5f;
 
@@ -56,26 +59,24 @@ namespace rl_balance_cpp
     RL_Balance::RL_Balance(const rclcpp::NodeOptions & options)
     : Node("rl_balance_cpp", options), count_(0)
     {
+        dim_x = 7;
+        dim_u = 2;
+        dim_z = 6;
+
+        // Объявляем параметр filename с дефолтным значением пустой строки
+        this->declare_parameter<std::string>("filename", "");
+        // Получаем значение параметра filename
+        this->get_parameter("filename", filename);
+
         this->declare_parameter("freq", 500.0);
         this->declare_parameter("wheels_left_cmd_topic", "wheels/left/torque");
         this->declare_parameter("wheels_right_cmd_topic", "wheels/right/torque");
         this->declare_parameter("wheels_state_topic", "wheels/state");
         this->declare_parameter("imu_topic", "bhi360/imu");
         this->declare_parameter("cmd_vel_topic", "cmd_vel_gyrobro");
-        this->declare_parameter("state_estimation", "ekf");
+        this->declare_parameter("state_estimation", "none");
         this->declare_parameter("pitch_offset", 0.035);
-        this->declare_parameter("x0_lkf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("P0_lkf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("sigma_lkf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("Q_lkf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("x0_ekf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("P0_ekf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("sigma_ekf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("Q_ekf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("x0_ukf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("P0_ukf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("sigma_ukf", rclcpp::PARAMETER_DOUBLE_ARRAY);
-        this->declare_parameter("Q_ukf", rclcpp::PARAMETER_DOUBLE_ARRAY);
+
         this->declare_parameter("gain", 0.0);
         this->declare_parameter("offset", 0.0);
         // physical parameters
@@ -97,7 +98,7 @@ namespace rl_balance_cpp
         this->declare_parameter("n", 1.0);
         this->declare_parameter("Kt", 1.0);
         this->declare_parameter("Kb", 1.0);
-        this->declare_parameter("torq_max", 3.0);
+        this->declare_parameter("max_torq_rl", 3.0);
 
         this->declare_parameter("lpf_theta_cutoff", 500.0);
         this->declare_parameter("lpf_i_theta_cutoff", 500.0);
@@ -107,6 +108,10 @@ namespace rl_balance_cpp
         this->declare_parameter("lpf_phi_cutoff", 500.0);
         this->declare_parameter("lpf_d_phi_cutoff", 500.0);
 
+        this->declare_parameter("Rw", 0.0795);
+
+        Rw = this->get_parameter("Rw").get_parameter_value().get<std::float_t>();
+
         std::string wheels_left_cmd_topic = this->get_parameter("wheels_left_cmd_topic").get_parameter_value().get<std::string>();
         std::string wheels_right_cmd_topic = this->get_parameter("wheels_right_cmd_topic").get_parameter_value().get<std::string>();
         std::string wheels_state_topic = this->get_parameter("wheels_state_topic").get_parameter_value().get<std::string>();
@@ -115,39 +120,11 @@ namespace rl_balance_cpp
         std::float_t freq = this->get_parameter("freq").get_parameter_value().get<std::float_t>();
         state_estimation = this->get_parameter("state_estimation").get_parameter_value().get<std::string>();
 
-        std::vector<double> x0_lkf_ = this->get_parameter("x0_lkf").as_double_array();//{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};//
-        std::vector<double> P0_lkf_ = this->get_parameter("P0_lkf").as_double_array();//{0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1};//
-        std::vector<double> sigma_lkf_ = this->get_parameter("sigma_lkf").as_double_array();//{1.0, 0.1, 0.1, 0.05, 0.1, 0.02};//
-        std::vector<double> Q_lkf_ = this->get_parameter("Q_lkf").as_double_array();//{0.3, 0.1, 50.0, 1000.0, 500.0, 0.1, 1.0};//
-        std::vector<double> x0_ekf_ = this->get_parameter("x0_ekf").as_double_array();//{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};//
-        std::vector<double> P0_ekf_ = this->get_parameter("P0_ekf").as_double_array();//{0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1};//
-        std::vector<double> sigma_ekf_ = this->get_parameter("sigma_ekf").as_double_array();//{1.0, 0.1, 0.1, 0.05, 0.1, 0.02};//
-        std::vector<double> Q_ekf_ = this->get_parameter("Q_ekf").as_double_array();//{0.3, 0.1, 50.0, 1000.0, 500.0, 0.1, 1.0};//
-        std::vector<double> x0_ukf_ = this->get_parameter("x0_ukf").as_double_array();//{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};//
-        std::vector<double> P0_ukf_ = this->get_parameter("P0_ukf").as_double_array();//{0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1};//
-        std::vector<double> sigma_ukf_ = this->get_parameter("sigma_ukf").as_double_array();//{1.0, 0.1, 0.1, 0.05, 0.1, 0.02};//
-        std::vector<double> Q_ukf_ = this->get_parameter("Q_ukf").as_double_array();//{0.3, 0.1, 50.0, 1000.0, 500.0, 0.1, 1.0};//
-
         gain = this->get_parameter("gain").get_parameter_value().get<std::float_t>();
         offset = this->get_parameter("offset").get_parameter_value().get<std::float_t>();
 
-        std::float_t g = this->get_parameter("g").get_parameter_value().get<std::float_t>();
-        std::float_t m = this->get_parameter("m").get_parameter_value().get<std::float_t>();
-        std::float_t hw = this->get_parameter("hw").get_parameter_value().get<std::float_t>();
-        std::float_t R = this->get_parameter("R").get_parameter_value().get<std::float_t>();
-        std::float_t M = this->get_parameter("M").get_parameter_value().get<std::float_t>();
-        std::float_t W = this->get_parameter("W").get_parameter_value().get<std::float_t>();
-        std::float_t D = this->get_parameter("D").get_parameter_value().get<std::float_t>();
-        std::float_t h = this->get_parameter("h").get_parameter_value().get<std::float_t>();
-        std::float_t fm = this->get_parameter("fm").get_parameter_value().get<std::float_t>();
-        std::float_t fw = this->get_parameter("fw").get_parameter_value().get<std::float_t>();
-        std::float_t M_stator = this->get_parameter("Mstator").get_parameter_value().get<std::float_t>();
-        std::float_t R_stator = this->get_parameter("R_stator").get_parameter_value().get<std::float_t>();
-        std::float_t hw_stator = this->get_parameter("hw_stator").get_parameter_value().get<std::float_t>();
-        std::float_t Jm = this->get_parameter("Jm").get_parameter_value().get<std::float_t>();
-        std::float_t Rm = this->get_parameter("Rm").get_parameter_value().get<std::float_t>();
-        std::float_t n = this->get_parameter("n").get_parameter_value().get<std::float_t>();
-        torq_max = this->get_parameter("torq_max").get_parameter_value().get<std::float_t>();
+        torq_max = this->get_parameter("max_torq_rl").get_parameter_value().get<std::float_t>();
+        // cout << "!!!!!!!!!!!!!!" << torq_max << endl;
 
         lpf_theta_cutoff = this->get_parameter("lpf_theta_cutoff").get_parameter_value().get<std::float_t>();
         lpf_i_theta_cutoff = this->get_parameter("lpf_i_theta_cutoff").get_parameter_value().get<std::float_t>();
@@ -217,6 +194,7 @@ namespace rl_balance_cpp
 
         ref_psi = 0;
         ref_d_phi = 0;
+        ref_vel = 0.0;
 
         // Low Pass Filters initialization
         lpf_i_theta.reconfigureFilter(Ts, lpf_i_theta_cutoff);
@@ -233,128 +211,13 @@ namespace rl_balance_cpp
         mode = false;
         stand_up = false;
 
-        // Kalman Filters Initialization
-        dim_x = 7;
-        dim_u = 2;
-        dim_z = 6;
-
-        Eigen::Map<Eigen::VectorXd> v1_lkf(sigma_lkf_.data(), sigma_lkf_.size());
-        Eigen::Map<Eigen::VectorXd> v2_lkf(Q_lkf_.data(), Q_lkf_.size());
-        Eigen::Map<Eigen::VectorXd> v3_lkf(P0_lkf_.data(), P0_lkf_.size());
-        Eigen::Map<Eigen::VectorXd> v1_ekf(sigma_ekf_.data(), sigma_ekf_.size());
-        Eigen::Map<Eigen::VectorXd> v2_ekf(Q_ekf_.data(), Q_ekf_.size());
-        Eigen::Map<Eigen::VectorXd> v3_ekf(P0_ekf_.data(), P0_ekf_.size());
-        Eigen::Map<Eigen::VectorXd> v1_ukf(sigma_ukf_.data(), sigma_ukf_.size());
-        Eigen::Map<Eigen::VectorXd> v2_ukf(Q_ukf_.data(), Q_ukf_.size());
-        Eigen::Map<Eigen::VectorXd> v3_ukf(P0_ukf_.data(), P0_ukf_.size());
-
-        MatrixXd AA;
-        MatrixXd BB;
-        MatrixXd CC;
-        MatrixXd H_lkf(dim_z, dim_x);
-        MatrixXd Q_lkf(dim_x, dim_x);
-        MatrixXd R_lkf(dim_z, dim_z);
-        MatrixXd P0_lkf(dim_x, dim_x);
-        MatrixXd H_ekf(dim_z, dim_x);
-        MatrixXd Q_ekf(dim_x, dim_x);
-        MatrixXd R_ekf(dim_z, dim_z);
-        MatrixXd P0_ekf(dim_x, dim_x);
-        MatrixXd H_ukf(dim_z, dim_x);
-        MatrixXd Q_ukf(dim_x, dim_x);
-        MatrixXd R_ukf(dim_z, dim_z);
-        MatrixXd P0_ukf(dim_x, dim_x);
-        x_kf.resize(dim_x);
-        u_kf.resize(dim_u);
-        z_kf.resize(dim_z);
-        u_kf.setZero();
-        MatrixXd F_lkf(dim_x, dim_x);
-        MatrixXd G_lkf(dim_x, dim_u);
-
-        dyn.set_timestep(Ts);
-        dyn.set_physical_params(g, m, hw, R, M, W, D, h, fm, fw, M_stator, R_stator, hw_stator, Rm, Jm, Kt, Kb, n);
-        dyn.ss_model(AA, BB, CC);
-        auto [Ad, Bd] = ss::c2d(AA, BB, Ts);
-
-        R_lkf = v1_lkf.array().matrix().asDiagonal();
-        R_ekf = v1_ekf.array().matrix().asDiagonal();
-        R_ukf = v1_ukf.array().matrix().asDiagonal();
-
-        Q_lkf = v2_lkf.array().matrix().asDiagonal();
-        Q_lkf(0,1) = pow(Ts,3)/2;
-        Q_lkf(0,3) = pow(Ts,2)/2;
-        Q_lkf(1,0) = pow(Ts,3)/2;
-        Q_lkf(1,3) = Ts;
-        Q_lkf(2,4) = Ts;
-        Q_lkf(3,0) = pow(Ts,2)/2;
-        Q_lkf(3,1) = Ts;
-        Q_lkf(4,2) = Ts;
-        Q_lkf(5,6) = Ts;
-        Q_lkf(6,5) = Ts;
-        Q_ekf = v2_ekf.array().matrix().asDiagonal();
-        Q_ekf(0,1) = pow(Ts,3)/2;
-        Q_ekf(0,3) = pow(Ts,2)/2;
-        Q_ekf(1,0) = pow(Ts,3)/2;
-        Q_ekf(1,3) = Ts;
-        Q_ekf(2,4) = Ts;
-        Q_ekf(3,0) = pow(Ts,2)/2;
-        Q_ekf(3,1) = Ts;
-        Q_ekf(4,2) = Ts;
-        Q_ekf(5,6) = Ts;
-        Q_ekf(6,5) = Ts;
-        Q_ukf = v2_ukf.array().matrix().asDiagonal();
-        Q_ukf(0,1) = pow(Ts,3)/2;
-        Q_ukf(0,3) = pow(Ts,2)/2;
-        Q_ukf(1,0) = pow(Ts,3)/2;
-        Q_ukf(1,3) = Ts;
-        Q_ukf(2,4) = Ts;
-        Q_ukf(3,0) = pow(Ts,2)/2;
-        Q_ukf(3,1) = Ts;
-        Q_ukf(4,2) = Ts;
-        Q_ukf(5,6) = Ts;
-        Q_ukf(6,5) = Ts;
-
-        P0_lkf = v3_lkf.array().matrix().asDiagonal();
-        P0_ekf = v3_ekf.array().matrix().asDiagonal();
-        P0_ukf = v3_ukf.array().matrix().asDiagonal();
-
-        x_kf.setZero();
-
-        F_lkf = Ad;
-        G_lkf = Bd;
-        H_lkf = CC;
-        H_ekf = CC;
-        H_ukf = CC;
-
-        if (state_estimation == "lkf")
-        {
-          // Linear Kalman Filter
-          lkf.set_params(F_lkf, G_lkf, H_lkf, Q_lkf, R_lkf);
-          lkf.set_initial_estimate(x_kf, P0_lkf);
-
-        }
-        else if (state_estimation == "ekf")
-        {
-          // Extended Kalman Filter
-          ekf.set_params(H_ekf, Q_ekf, R_ekf);
-          ekf.set_initial_estimate(x_kf, P0_ekf);
-        }
-        else if (state_estimation == "ukf")
-        {
-          // Unscented Kalman Filter
-          float kappa_ukf = 0;
-          float alpha_ukf = 0.1;
-          float beta_ukf = 2;
-          ukf.set_params(H_ukf, Q_ukf, R_ukf, kappa_ukf, alpha_ukf, beta_ukf);
-          ukf.set_initial_estimate(x_kf, P0_ukf);
-        }
-
         // RL Controller Initialization
         u.resize(dim_u);
         pre_u.resize(dim_u);
-        ref_x.resize(dim_x);
-        cur_x.resize(dim_x);
-        cur_x.setZero();
-        obs_vec.resize(8);
+        // ref_x.resize(dim_x);
+        // cur_x.resize(dim_x);
+        // cur_x.setZero();
+        obs_vec.resize(NUM_SINGLE_OBS);
         for (int i = 0; i < NUM_FRAME_STACKS; ++i) {
             obs_buf_history.push_back(torch::zeros({1, NUM_SINGLE_OBS}, torch::kFloat32));
         }
@@ -381,31 +244,41 @@ namespace rl_balance_cpp
         // cout << "  R: [" << R_lqr(0,0) << "]" << endl;
         // IOFormat fmt(4, 0, " ", "\n", "", "");
         // cout << "  K: [" << K_lqr.row(0).format(fmt) << "]" << endl;
-        if (state_estimation == "lkf")
-        {
-            cout << "Linear Kalman Filter Params:" << endl;
-            cout << "  R: [" << v1_lkf.transpose() << "]" << endl;
-            cout << "  Q: [" << v2_lkf.transpose() << "]" << endl;
-        }
-        else if (state_estimation == "ekf")
-        {
-            cout << "Extended Kalman Filter Params:" << endl;
-            cout << "  R: [" << v1_ekf.transpose() << "]" << endl;
-            cout << "  Q: [" << v2_ekf.transpose() << "]" << endl;
-        }
-        else if (state_estimation == "ukf")
-        {
-            cout << "Unscented Kalman Filter Params:" << endl;
-            cout << "  R: [" << v1_ekf.transpose() << "]" << endl;
-            cout << "  Q: [" << v2_ekf.transpose() << "]" << endl;
-        }
-        else if (state_estimation == "none")
-        {
-            cout << "No state estimation" << endl;
-        }
+
         cout << "Friction compensator parameters:" << endl;
         cout << "  Gain: " << gain << endl;
         cout << "  Offset: " << offset << endl;
+
+        filename = FILENAME + filename + ".csv";
+        cout << filename;
+        // Инициализация файла: добавим заголовки
+        std::ofstream file(filename);
+        file << "time" << "," <<
+            "theta_l" << "," <<
+            "d_theta_l" << "," <<
+            "theta_r" << "," <<
+            "d_theta_r" << "," <<
+            "psi" << "," <<
+            "phi" << "," <<
+            "ref_vel" << "," <<
+            "quaternion/x" << "," <<
+            "quaternion/y" << "," <<
+            "quaternion/z" << "," <<
+            "quaternion/w" << "," <<
+            "ang_vel/x" << "," <<
+            "ang_vel/y" << "," <<
+            "ang_vel/z" << "," <<
+            "acc/x" << "," <<
+            "acc/y" << "," <<
+            "acc/z" << "," <<
+            "/wheels/left/voltage" << "," <<
+            "/wheels/right/voltage" <<
+            "\n";
+        file.close();
+        time_init = high_resolution_clock::now();
+        quaternion.resize(4);
+        ang_vel.resize(3);
+        accel.resize(3);
     }
 
     void RL_Balance::imu_callback(const sensor_msgs::msg::Imu & msg)
@@ -427,18 +300,32 @@ namespace rl_balance_cpp
 
       d_pitch = msg.angular_velocity.x;
       d_yaw = -msg.angular_velocity.y;
+
+      quaternion(0) = msg.orientation.x;
+      quaternion(1) = msg.orientation.y;
+      quaternion(2) = msg.orientation.z;
+      quaternion(3) = msg.orientation.w;
+
+      ang_vel(0) = msg.angular_velocity.x;
+      ang_vel(1) = msg.angular_velocity.y;
+      ang_vel(2) = msg.angular_velocity.z;
+
+      accel(0) = msg.linear_acceleration.x;
+      accel(1) = msg.linear_acceleration.y;
+      accel(2) = msg.linear_acceleration.z;
     }
 
     void RL_Balance::cmd_vel_callback(const geometry_msgs::msg::Twist & msg)
     {
     //   ref_vel = lpf_ref_vel.update(msg.linear.x)*1.0;
-        if (abs(msg.linear.x) < 3.0)
-            ref_vel = msg.linear.x * 0.8;
-        else if (abs(msg.linear.x) > 3.0 && abs(msg.linear.x) < 8.0)
-            ref_vel = msg.linear.x * 0.72;
-        else if (abs(msg.linear.x) > 8.0)
-            ref_vel = msg.linear.x * 0.67;
-      ref_d_phi = msg.angular.z;
+        // if (abs(msg.linear.x) < 3.0)
+        //     ref_vel = msg.linear.x * 0.8;
+        // else if (abs(msg.linear.x) > 3.0 && abs(msg.linear.x) < 8.0)
+        //     ref_vel = msg.linear.x * 0.72;
+        // else if (abs(msg.linear.x) > 8.0)
+        //     ref_vel = msg.linear.x * 0.67;
+        ref_vel = 0.0;//msg.linear.x / Rw;
+        ref_d_phi = 0.0;//msg.angular.z;
     //   if (abs(ref_vel) <= 2.0)
     //     ref_vel = 0;
     //   cout << ref_vel << endl;
@@ -482,6 +369,19 @@ namespace rl_balance_cpp
         Kb = this->get_parameter("Kb").get_parameter_value().get<std::float_t>();
     }
 
+    float RL_Balance::angle_wrap(float q)
+    {
+        // q = std::fmod((q + 2 * M_PI), (4 * M_PI)) - 2 * M_PI;
+        // return q;
+        // Приводим угол к диапазону [-π, π]
+        q = std::fmod(q + 2.0f * M_PI, 4.0f * M_PI); // Сдвигаем в диапазон [0, 2π] и берем по модулю
+        if (q < 0) {
+            q += 4.0f * M_PI; // Если результат отрицательный, корректируем его
+        }
+        return q - 2.0f * M_PI; // Сдвигаем обратно в [-π, π]
+
+    }
+
     void RL_Balance::get_states()
     {
       // get phi
@@ -521,19 +421,7 @@ namespace rl_balance_cpp
           theta_r += theta_r_tmp;
       pre_theta_r = theta_r;
 
-      // get theta, d_theta and i_theta
-      theta = -0.5 * (theta_l + theta_r) + psi;
-      i_theta += theta * Ts;
-      d_theta = 0.5 * (wheel_speed[LEFT_WHEEL] + wheel_speed[RIGHT_WHEEL]) + d_psi;
 
-      // form state vector
-      x_real[0] = i_theta;
-      x_real[1] = theta;
-      x_real[2] = psi;
-      x_real[3] = d_theta;
-      x_real[4] = d_psi;
-      x_real[5] = phi;
-      x_real[6] = d_phi;
     }
 
     torch::Tensor RL_Balance::to_torch(std::deque<torch::Tensor>& history) {
@@ -542,6 +430,35 @@ namespace rl_balance_cpp
         torch::Tensor states = torch::stack(stacked, 1);
         // return states.view({1, -1});
         return states.reshape({1, -1});
+    }
+
+    void RL_Balance::appendVectorToCSV(std::chrono::time_point<std::chrono::high_resolution_clock> cur_time,
+                            const std::vector<double>& vec,
+                            const float &left_voltage,
+                            const float &right_voltage,
+                            VectorXd &quaternion,
+                            VectorXd &ang_vel,
+                            VectorXd &accel,
+                            const std::string& filename)
+    {
+        std::ofstream file(filename, std::ios::app); // Открытие файла для добавления
+        if (file.is_open()) {
+            file << float_t(duration_cast<microseconds>(cur_time - time_init).count()) << ",";
+            for (size_t i = 0; i < vec.size(); ++i)
+                file << vec[i] << ",";
+            for (int i = 0; i < 4; i++)
+                file << quaternion(i) << ",";
+            for (int i = 0; i < 3; i++)
+                file << ang_vel(i) << ",";
+            for (int i = 0; i < 3; i++)
+                file << accel(i) << ",";
+            file << left_voltage << ",";
+            file << right_voltage;
+            file << "\n";
+            file.close();
+        } else {
+            std::cerr << "Ошибка открытия файла для записи!" << std::endl;
+        }
     }
 
     void RL_Balance::timer_callback()
@@ -556,69 +473,50 @@ namespace rl_balance_cpp
         state_msg.data.resize(7);
         get_states();
         //   state_msg.data = x_real;
-        state_msg.data = std::vector<double>{theta_l, wheel_speed[0],
-                                            theta_r, wheel_speed[1],
-                                            -psi, phi,
-                                            0.0};//x_real;//std::vector<double>{ref_x(0), ref_x(1), ref_x(2), ref_x(3), ref_x(4), ref_x(5), ref_x(6)};//
 
-        // auto kf_state_msg = std_msgs::msg::Float64MultiArray();
-        // z_kf.setZero();
-        // z_kf << theta, psi, d_theta, d_psi, phi, d_phi;
+        // get delta_x
+        wheel_vel_integral += (0.5 * (wheel_speed[LEFT] - wheel_speed[RIGHT]) * real_ts * Rw);
+        ref_wheel_vel_integral += (ref_vel * real_ts);
+        delta_x = ref_wheel_vel_integral - wheel_vel_integral;
 
-        // if (state_estimation == "lkf")
-        //     x_kf = lkf.step(u_kf, z_kf);
-        // else if (state_estimation == "ekf")
-        //     x_kf = ekf.step(dyn, u_kf, z_kf);
-        // else if (state_estimation == "ukf")
-        //     x_kf = ukf.step(dyn, u_kf, z_kf);
-
-        // if (state_estimation == "none")
-        // {
-        //     // cur_x = x_real;
-        //     cur_x = Eigen::Map<Eigen::VectorXd, Eigen::Unaligned>(x_real.data(), x_real.size());
-        // }
-        // else
-        // {
-        //     x_kf[0] = lpf_i_theta.update(x_kf[0]);
-        //     x_kf[1] = lpf_theta.update(x_kf[1]);
-        //     x_kf[2] = lpf_psi.update(x_kf[2]);
-        //     x_kf[3] = lpf_d_theta.update(x_kf[3]);
-        //     x_kf[4] = lpf_d_psi.update(x_kf[4]);
-        //     x_kf[5] = lpf_phi.update(x_kf[5]);
-        //     x_kf[6] = lpf_d_phi.update(x_kf[6]);
-        //     cur_x = x_kf;
-        // }
-
-        // for (int i=0; i<7; i++)
-        //     kf_state_msg.data.push_back(x_kf(i));
+        state_msg.data = std::vector<double>{angle_wrap(theta_l), wheel_speed[0],
+                                            angle_wrap(theta_r), wheel_speed[1],
+                                            psi, phi,
+                                            ref_vel};//x_real;//std::vector<double>{ref_x(0), ref_x(1), ref_x(2), ref_x(3), ref_x(4), ref_x(5), ref_x(6)};//
 
         if (mode == true and std::abs(pitch) < 0.6)
         {
 
-            // ref_x(PSI) = 0.0;
-            // ref_x(D_PSI) = 0.0;
-            // ref_x(D_THETA) = ref_vel;
-            // ref_x(D_PHI) = ref_d_phi;
-            // // ref_x(PHI) = cur_x(PHI);
-            // ref_x(PHI) += (ref_d_phi * real_ts);
+            // compute observations for usual policies
+            // obs_vec[0] = (cos(angle_wrap(theta_l)) + 1.0) * dof_pos;
+            // obs_vec[1] = (sin(angle_wrap(theta_l)) + 1.0) * dof_pos;
+            // obs_vec[2] = wheel_speed[0] * dof_vel;
+            // obs_vec[3] = (cos(angle_wrap(theta_r)) + 1.0) * dof_pos;
+            // obs_vec[4] = (sin(angle_wrap(theta_r)) + 1.0) * dof_pos;
+            // obs_vec[5] = wheel_speed[1] * dof_vel;
+            // obs_vec[6] = psi * base_ang;
+            // obs_vec[7] = phi * base_ang;
+            // obs_vec[8] = ref_vel;
+            // obs_vec[9] = pre_u[0] / ACTION_SCALE;//0.0;//
+            // obs_vec[10] = pre_u[1] / ACTION_SCALE;//0.0;//
+            // obs_vec[11] = delta_x;
+            // single_obs = torch::from_blob(obs_vec.data(), {1, NUM_SINGLE_OBS}, torch::kFloat32);
+            // obs_buf_history.push_back(single_obs);
+            // obs_buf_history.pop_front();
+            // obs_buf = to_torch(obs_buf_history);
 
-            // if (abs(u[0]) < torq_max)
-            // {
-            //     ref_x(THETA) += (ref_vel * real_ts);
-            //     ref_x(I_THETA) += (ref_x(THETA) * real_ts);
-            // }
-
-            // compute observation
-            obs_vec[0] = theta_l * dof_pos;
-            obs_vec[1] = wheel_speed[0] * dof_vel;
-            obs_vec[2] = theta_r * dof_pos;
-            obs_vec[3] = wheel_speed[1] * dof_vel;
-            obs_vec[4] = psi * base_ang;
-            obs_vec[5] = phi * base_ang;
-            obs_vec[6] = 0.0;
-            obs_vec[7] = pre_u[0] / ACTION_SCALE;//0.0;//
-            obs_vec[8] = pre_u[1] / ACTION_SCALE;//0.0;//
-            single_obs = torch::from_blob(obs_vec.data(), {1, 9}, torch::kFloat32);
+            // compute observations for usual policies
+            obs_vec[0] = theta_l;
+            obs_vec[1] = wheel_speed[LEFT];
+            obs_vec[2] = theta_r;
+            obs_vec[3] = wheel_speed[RIGHT];
+            obs_vec[4] = psi;
+            obs_vec[5] = phi;
+            obs_vec[6] = ref_vel;
+            obs_vec[7] = pre_u[LEFT] / ACTION_SCALE;//0.0;//
+            obs_vec[8] = pre_u[RIGHT] / ACTION_SCALE;//0.0;//
+            obs_vec[9] = delta_x;
+            single_obs = torch::from_blob(obs_vec.data(), {1, NUM_SINGLE_OBS}, torch::kFloat32);
             obs_buf_history.push_back(single_obs);
             obs_buf_history.pop_front();
             obs_buf = to_torch(obs_buf_history);
@@ -648,12 +546,12 @@ namespace rl_balance_cpp
         else
         {
             u = {0.0, 0.0};
-            ref_x(THETA) = cur_x(THETA);
-            ref_x(I_THETA) = cur_x(I_THETA);
+            // ref_x(THETA) = cur_x(THETA);
+            // ref_x(I_THETA) = cur_x(I_THETA);
         }
 
-        left_torq_msg.data = vbmath::fric_comp((float)(u[0]), (float)(gain), (float)(offset)) * Kt;
-        right_torq_msg.data = vbmath::fric_comp((float)(u[1]), (float)(gain), (float)(offset)) * Kt;
+        left_torq_msg.data = vbmath::fric_comp((float)(u[0]), (float)(gain), (float)(offset));
+        right_torq_msg.data = vbmath::fric_comp((float)(u[1]), (float)(gain), (float)(offset));
 
         // u_kf.setZero();
         // u_kf << -left_torq_msg.data, -right_torq_msg.data;
@@ -661,6 +559,8 @@ namespace rl_balance_cpp
         wheel_left_cmd_pub->publish(left_torq_msg);
         wheel_right_cmd_pub->publish(right_torq_msg);
         state_pub->publish(state_msg);
+
+        appendVectorToCSV(start, state_msg.data, left_torq_msg.data, right_torq_msg.data, quaternion, ang_vel, accel, filename);
         // kf_state_pub->publish(kf_state_msg);
 
         // check_params();

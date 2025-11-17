@@ -1,7 +1,7 @@
 /**:
   ros__parameters:
     #system
-    freq: 500.0 #50.0 #
+    freq: 400.0 #500.0 #
     wheels_left_cmd_topic: "wheels/left/voltage" #"wheels/left/torque" #
     wheels_right_cmd_topic: "wheels/right/voltage" #"wheels/right/torque" #
     wheels_state_topic: "wheels/state"
@@ -15,13 +15,13 @@
     # Wheel parameters
     m: 0.977						# wheel weight [kg]
     hw: 0.045           # wheel width [m]
-    R: 0.0795						# wheel radius [m]
+    Rw: 0.0795					# wheel radius [m]
 
     # Body parameters
-    M: 4.414 #3.9 #4.414        # body weight [kg]
-    W: 0.37						# body width [m]
-    D: 0.09					    # body depth [m]
-    h: 0.45 #0.4 				# body height [m]
+    M: 4.4 #3.6        # body weight [kg]
+    W: 0.37						 # body width [m]
+    D: 0.09					   # body depth [m]
+    h: 0.45 #0.4 			 # body height [m]
 
     fm: 0.0022					    # friction coefficient between body & DC motor
     fw: 0.0063           			    # friction coefficient between wheel & floor
@@ -35,7 +35,7 @@
     n: 1.0							# Gear ratio
     Kt: 0.42 # Motor torque constant
     Kb: 0.37
-    torq_max: 4.0 #12.0 #
+    torq_max: 6.0 #4.0 #12.0 #
 
     # Kalman Filters
     # lkf
@@ -66,14 +66,14 @@
 
     # imu calibration
     # pitch_offset: 0.055
-    pitch_offset: -0.047
+    pitch_offset: -0.043 #-0.043 #0.0 # #-0.047
 
     # low pass filters cutoff frequencies
-    lpf_theta_cutoff: 25.0
-    lpf_i_theta_cutoff: 10.0
-    lpf_d_theta_cutoff: 10.0
+    lpf_theta_cutoff: 100.0
+    lpf_i_theta_cutoff: 100.0
+    lpf_d_theta_cutoff: 120.0
     lpf_psi_cutoff: 20.0
-    lpf_d_psi_cutoff: 20.0
+    lpf_d_psi_cutoff: 120.0
     lpf_phi_cutoff: 20.0
     lpf_d_phi_cutoff: 20.0
 
@@ -97,7 +97,7 @@
 
 /mpc:
   ros__parameters:
-    n_horizon_mpc: 150
+    n_horizon_mpc: 100 #150
     max_torq_mpc: 4.0
     max_d_torq_mpc: 0.0 # 0.0 if infinity
     max_psi_mpc: 0.5
@@ -109,13 +109,17 @@
     # Q_mpc: [0.1, 1.5, 20.0, 0.15, 2.0, 7.0, 0.3]  # R=0.1
 
     # Q_mpc: [0.0, 3.0, 100.0, 0.0, 2.0, 28.0, 1.0] # R=1
-    R_mpc: 1.0
+    # R_mpc: 1.0
     # Q_mpc: [0.0, 10.0, 800.0, 0.01, 2.0, 28.0, 1.0] # R=1
     # R_mpc: 0.8
-    Q_mpc: [0.01, 10.0, 1000.0, 0.1, 2.0, 28.0, 1.0] # R=1
-    R_mpc: 0.6
+
+    # Q_mpc: [0.01, 10.0, 1000.0, 0.1, 2.0, 28.0, 1.0] # R=1
+    # R_mpc: 0.6
+    Q_mpc: [0.000, 0.12, 300.0, 0.15, 0.4, 4.0, 0.4] # R=0.2 freq=400Hz
+    # Q_mpc: [0.000, 0.12, 90.0, 0.15, 0.2, 7.0, 0.6] # R=0.2 freq=400Hz
+    R_mpc: 0.2
     R_du_mpc: 0.0
 
 /rl:
   ros__parameters:
-    max_torq_rl: 4.0
+    max_torq_rl: 6.0

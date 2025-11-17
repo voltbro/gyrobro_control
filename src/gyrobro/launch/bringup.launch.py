@@ -8,19 +8,22 @@ import launch
 import launch_ros.actions
 
 launch_args = [
-    # DeclareLaunchArgument("control", default_value=TextSubstitution(text="mpc")),
-    DeclareLaunchArgument("control", default_value=TextSubstitution(text="rl"))
+    DeclareLaunchArgument("control", default_value=TextSubstitution(text="mpc")),
+    # DeclareLaunchArgument("control", default_value=TextSubstitution(text="rl")),
     # DeclareLaunchArgument('joy_dev', default_value='/dev/input/js0'),
+    DeclareLaunchArgument(
+        "filename", default_value=TextSubstitution(text="default_file.txt")
+    ),
 ]
 
 config = os.path.join(get_package_share_directory("gyrobro"), "config", "params.yaml")
 
 
 def launch_setup(context):
-    ctrl_type = LaunchConfiguration("control").perform(
-        context
-    )  # Here you'll get the runtime config value
-    print(f"Starting {ctrl_type} control...")
+    ctrl_type = LaunchConfiguration("control").perform(context)
+    filename = LaunchConfiguration("filename").perform(context)
+
+    print(f"Starting {ctrl_type} control with dataset filename {filename}...")
 
     if ctrl_type == "lqr":
         node1 = Node(
@@ -56,7 +59,7 @@ def launch_setup(context):
             namespace="",
             name="rl",
             output="screen",
-            parameters=[config],
+            parameters=[config, {"filename": filename}],
         )
     else:
         node1 = Node(
@@ -65,7 +68,7 @@ def launch_setup(context):
             namespace="",
             name="mpc",
             output="screen",
-            parameters=[config],
+            parameters=[config, {"filename": filename}],
         )
 
     return [node1]

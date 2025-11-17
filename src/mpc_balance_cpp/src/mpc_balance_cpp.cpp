@@ -27,6 +27,9 @@
 #define LEFT_WHEEL 0
 #define RIGHT_WHEEL 1
 
+#define STATE_VECTOR_SIZE 9
+#define FILENAME "gyrobro_mpc_data"
+
 
 // #include "LowPassFilter.hpp"
 // #include "LinearKalmanFilter.hpp"
@@ -46,6 +49,12 @@ namespace mpc_balance_cpp
     MPC_Balance::MPC_Balance(const rclcpp::NodeOptions & options)
     : Node("mpc_balance_cpp", options), count_(0)
     {
+        // Объявляем параметр filename с дефолтным значением пустой строки
+        this->declare_parameter<std::string>("filename", "");
+        // Получаем значение параметра filename
+
+        this->get_parameter("filename", filename);
+
         // OsqpEigen::Solver solver;
         this->declare_parameter("freq", 500.0);
         this->declare_parameter("wheels_left_cmd_topic", "wheels/left/torque");
@@ -115,7 +124,7 @@ namespace mpc_balance_cpp
         std::float_t g = this->get_parameter("g").get_parameter_value().get<std::float_t>();
         std::float_t m = this->get_parameter("m").get_parameter_value().get<std::float_t>();
         std::float_t hw = this->get_parameter("hw").get_parameter_value().get<std::float_t>();
-        std::float_t Rw = this->get_parameter("Rw").get_parameter_value().get<std::float_t>();
+        Rw = this->get_parameter("Rw").get_parameter_value().get<std::float_t>();
         std::float_t M = this->get_parameter("M").get_parameter_value().get<std::float_t>();
         std::float_t W = this->get_parameter("W").get_parameter_value().get<std::float_t>();
         std::float_t D = this->get_parameter("D").get_parameter_value().get<std::float_t>();
@@ -328,6 +337,25 @@ namespace mpc_balance_cpp
         cout << "  Offset: " << offset << endl;
 
         counter = 0;
+
+        filename = FILENAME + filename + ".csv";
+        cout << filename;
+        // Инициализация файла: добавим заголовки
+        std::ofstream file(filename);
+        file << "time" << "," <<
+            "theta_l" << "," <<
+            "d_theta_l" << "," <<
+            "theta_r" << "," <<
+            "d_theta_r" << "," <<
+            "psi" << "," <<
+            "phi" << "," <<
+            "ref_vel" << "," <<
+            "/wheels/left/voltage" << "," <<
+            "/wheels/right/voltage" << "," <<
+            "\n";
+        file.close();
+
+        time_init = high_resolution_clock::now();
     }
 
     void MPC_Balance::imu_callback(const sensor_msgs::msg::Imu & msg)
@@ -360,7 +388,7 @@ namespace mpc_balance_cpp
         // else if (abs(msg.linear.x) > 8.0)
         //     ref_vel = msg.linear.x * 0.67;
         // cout << msg.linear.x << endl;
-      ref_vel = -msg.linear.x * 0.8;
+      ref_vel = -msg.linear.x;// * 0.8;
       ref_d_phi = -msg.angular.z;
     //   ref_vel *= -1;
     }
@@ -457,6 +485,40 @@ namespace mpc_balance_cpp
       x_real[6] = d_phi;
     }
 
+    float MPC_Balance::angle_wrap(float q)
+    {
+        // q = std::fmod((q + 2 * M_PI), (4 * M_PI)) - 2 * M_PI;
+        // return q;
+        // Приводим угол к диапазону [-π, π]
+        q = std::fmod(q + 2.0f * M_PI, 4.0f * M_PI); // Сдвигаем в диапазон [0, 2π] и берем по модулю
+        if (q < 0) {
+            q += 4.0f * M_PI; // Если результат отрицательный, корректируем его
+        }
+        return q - 2.0f * M_PI; // Сдвигаем обратно в [-π, π]
+
+    }
+
+    void MPC_Balance::appendVectorToCSV(std::chrono::time_point<std::chrono::high_resolution_clock> cur_time,
+                            const std::vector<double>& vec,
+                            const float &left_voltage,
+                            const float &right_voltage,
+                            const std::string& filename)
+    {
+        std::ofstream file(filename, std::ios::app); // Открытие файла для добавления
+        file << float_t(duration_cast<microseconds>(cur_time - time_init).count()) << ",";
+        if (file.is_open()) {
+            for (size_t i = 0; i < vec.size(); ++i) {
+                file << vec[i] << ",";
+            }
+            file << left_voltage << ",";
+            file << right_voltage << ",";
+            file << "\n";
+            file.close();
+        } else {
+            std::cerr << "Ошибка открытия файла для записи!" << std::endl;
+        }
+    }
+
     void MPC_Balance::timer_callback()
     {
       // Start timer for algorithm duration test
@@ -468,7 +530,7 @@ namespace mpc_balance_cpp
       auto state_msg = std_msgs::msg::Float64MultiArray();
       state_msg.data.resize(7);
       get_states();
-      state_msg.data = std::vector<double>{ref_x(0), ref_x(1), ref_x(2), ref_x(3), ref_x(4), ref_x(5), ref_x(6)};//x_real;
+      state_msg.data = std::vector<double>{ref_x(0), ref_x(1), ref_x(2), ref_x(3), ref_x(4), ref_x(5), ref_x(6)};//x_real;//
 
       auto kf_state_msg = std_msgs::msg::Float64MultiArray();
       z_kf.setZero();
@@ -488,14 +550,17 @@ namespace mpc_balance_cpp
 
     //   for (int i=0; i<7; i++)
     //       kf_state_msg.data.push_back(x_kf(i));
-      kf_state_msg.data = std::vector<double>{theta_l, wheel_speed[0],
-                                            -theta_r, -wheel_speed[1],
-                                            -psi, phi,
-                                            0.0};
+      kf_state_msg.data = std::vector<double>{angle_wrap(theta_l),
+                                            wheel_speed[0],
+                                            -angle_wrap(theta_r),
+                                            -wheel_speed[1],
+                                            (psi),
+                                            phi,
+                                            (-ref_vel*Rw)};
 
       if (mode == true and std::abs(pitch) < 0.6)
       {
-        ref_x(PSI) = -ref_vel/200;
+        ref_x(PSI) =  vbmath::clip(-ref_vel/125, float_t(-0.05), float_t(0.05));
         ref_x(D_PSI) = 0.0;
         ref_x(D_THETA) = ref_vel;
         ref_x(D_PHI) = ref_d_phi;
@@ -503,16 +568,16 @@ namespace mpc_balance_cpp
         ref_x(THETA) += (ref_vel * Ts);
         ref_x(I_THETA) += (ref_x(THETA) * real_ts);
 
-        if (stand_up == true && abs(psi) > 0.05)
-        {
-            // take u via LQR
-            u = K_fb * (ref_x - cur_x);
-            counter += 1;
-            // cout << counter <<  " " << psi << " " << u(0) << endl;
-        }
-        else
-        {
-            stand_up = false;
+        // if (stand_up == true && abs(psi) > 0.05)
+        // {
+        //     // take u via LQR
+        //     u = K_fb * (ref_x - cur_x);
+        //     counter += 1;
+        //     // cout << counter <<  " " << psi << " " << u(0) << endl;
+        // }
+        // else
+        // {
+        //   stand_up = false;
 
             // solve MPC
             prob.set_x_ref(ref_x);
@@ -521,12 +586,12 @@ namespace mpc_balance_cpp
             // take u
             u = prob.get_solution();
 
-            if (std::abs(pitch) > 0.35)
-            {
-                stand_up = true;
-                rclcpp::sleep_for(std::chrono::nanoseconds(20000000));
-            }
-        }
+            // if (std::abs(pitch) > 0.35)
+            // {
+            //     stand_up = true;
+            //     rclcpp::sleep_for(std::chrono::nanoseconds(20000000));
+            // }
+        // }
         // form reference vector
         // cout << ref_vel << endl;
 
@@ -555,6 +620,8 @@ namespace mpc_balance_cpp
         wheel_right_cmd_pub->publish(right_torq_msg);
         state_pub->publish(state_msg);
         kf_state_pub->publish(kf_state_msg);
+
+        // appendVectorToCSV(start, kf_state_msg.data, left_torq_msg.data, right_torq_msg.data, FILENAME);
 
         // check_params();
 

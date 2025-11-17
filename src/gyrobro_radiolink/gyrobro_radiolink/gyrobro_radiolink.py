@@ -8,7 +8,7 @@ from std_srvs.srv import SetBool
 import scipy
 import numpy as np
 
-SLOW = 3.0
+SLOW = 6.3 / 0.8  # 3.0
 NORMAL = 20.0
 FAST = 20.0
 
@@ -21,6 +21,9 @@ class GyrobroRadiolink(Node):
         self.req = SetBool.Request()
 
         self.joy_sub = self.create_subscription(Joy, "joy", self.joy_callback, 10)
+        self.ext_sub = self.create_subscription(
+            Twist, "cmd_vel_external", self.ext_callback, 10
+        )
 
         self.cmd_vel_pub = self.create_publisher(Twist, "cmd_vel_gyrobro", 10)
         self.cmd_vel_msg = Twist()
@@ -31,6 +34,8 @@ class GyrobroRadiolink(Node):
 
         self.ref_vel_x = 0.0
         self.ref_vel_z = 0.0
+        self.ref_vel_x_ext = 0.0
+        self.ref_vel_z_ext = 0.0
         self.vel_coeff = SLOW
 
         self.R1 = 0
@@ -52,14 +57,15 @@ class GyrobroRadiolink(Node):
         self.out_ref_vel = 0.0
         self.in_ref_vel = 0.0
 
+    def ext_callback(self, msg: Twist):
+        self.ref_vel_x_ext = msg.linear.x
+        self.ref_vel_z_ext = msg.angular.z
+
     def joy_callback(self, msg: Joy):
         # self.get_logger().info('Hello')
         self.ref_vel_x = -msg.axes[2]
-        # if abs(self.ref_vel_x) < 0.15:
-        #     self.ref_vel_x = 0.0
-        # self.get_logger().info(f"{self.ref_vel_x}")
 
-        self.ref_vel_z = -msg.axes[0] * 1
+        self.ref_vel_z = -msg.axes[0]
         if abs(self.ref_vel_z) < 0.1:
             self.ref_vel_z = 0.0
 
@@ -80,19 +86,14 @@ class GyrobroRadiolink(Node):
         elif abs(msg.axes[4]) < 0.5:
             self.R2 = 1
         elif msg.axes[4] < -0.5:
-            self.R2 = 3
+            self.R2 = 2
 
     def send_request(self, mode: bool):
-        # self.get_logger().info(f'mode: {mode}')
         self.req.data = mode
         self.future = self.cli.call_async(self.req)
-        # rclpy.spin_until_future_complete(self, self.future)
         return self.future.result()
 
     def timer_callback(self):
-        # self.get_logger().info('X: "%s"' % self.ref_vel_x)
-        # self.get_logger().info('R1: "%s"' % self.R1)
-        # self.get_logger().info('R1 pre: "%s"' % self.pre_R1)
         self.R1_cur = self.R1
 
         if self.R1_cur == 1 and self.pre_R1 == 0:
@@ -107,32 +108,17 @@ class GyrobroRadiolink(Node):
             res, self.z_lpf = scipy.signal.lfilter(
                 self.b_lpf, self.a_lpf, [ref_vel_x_], zi=self.z_lpf
             )
-
-            # self.in_ref_vel = self.ref_vel_x * self.vel_coeff
-            # self.d_ref_vel = self.in_ref_vel - self.pre_ref_vel
-            # self.out_ref_vel = self.in_ref_vel - K_LPF*self.d_ref_vel
-            # self.pre_ref_vel = self.in_ref_vel
-
-            # if abs(ref_vel_x_) < (0.2 * self.vel_coeff) or abs(res[0]) < (
-            #     0.2 * self.vel_coeff
-            # ):
-            #     self.cmd_vel_msg.linear.x = 0.0
-            # else:
-            #     if ref_vel_x_ > 0:
-            #         self.cmd_vel_msg.linear.x = res[0] - (0.2 * self.vel_coeff)
-            #     else:
-            #         self.cmd_vel_msg.linear.x = res[0] + (0.2 * self.vel_coeff)
             self.cmd_vel_msg.linear.x = res[0]
-            # self.get_logger().info('Publishing: "%s"' % self.cmd_vel_msg.linear.x)
-
             self.cmd_vel_msg.angular.z = self.ref_vel_z * 2.0
+        elif self.robot_mode is True and self.R2 == 2:
+            self.cmd_vel_msg.linear.x = self.ref_vel_x_ext
+            self.cmd_vel_msg.angular.z = self.ref_vel_z_ext * 2.0
+            # self.get_logger().info("External mode")
         else:
             self.cmd_vel_msg.linear.x = 0.0
             self.cmd_vel_msg.angular.z = 0.0
 
         self.cmd_vel_pub.publish(self.cmd_vel_msg)
-        # self.get_logger().info('Publishing: "%s"' % self.vel_coeff)
-
         self.pre_R1 = self.R1_cur
 
 
